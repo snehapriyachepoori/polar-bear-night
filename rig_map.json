@@ -1,0 +1,567 @@
+{
+ "_note": "Clip and bone names of the downloaded models. The cloud session runs inspect_assets.py first: it prints every clip, every bone and the measured stride speed of each walk/run clip, then fixes this file. Clip names here are the Sketchfab viewer names; the human ones are guesses until inspected. 'poses' are arm rotations (degrees, bone-local XYZ) checked on pose_sheet.png.",
+ "bear": {
+  "file": "assets/polar_bear.glb",
+  "credit": "The-disappearing-polar-bear by eyork4633 (Sketchfab, CC-BY 4.0)",
+  "height": 1.45,
+  "face_deg": 0,
+  "recolor": [
+   0.96,
+   0.92,
+   0.8
+  ],
+  "head_ahead": 1.25,
+  "clips": {
+   "idle": "Idle",
+   "idle2": "Idle2",
+   "idle3": "Idle3",
+   "walk": "Walk",
+   "run": "Run",
+   "attack": "Attack",
+   "attack2": "Attack2",
+   "eat": "Attack3",
+   "lie": "Die"
+  },
+  "speed": {
+   "walk": 1.3,
+   "run": 10.0
+  },
+  "bones": {
+   "head": [
+    "Bip01_Head_032"
+   ],
+   "neck": [
+    "Bip01_Neck1_031",
+    "Bip01_Neck_018"
+   ],
+   "jaw": [
+    "BN_Mouth_037"
+   ],
+   "ear_l": [
+    "BN_Ear_L_036"
+   ],
+   "ear_r": [
+    "BN_Ear_R_035"
+   ],
+   "spine": [
+    "Bip01_Spine1_016"
+   ],
+   "chest": [
+    "Bip01_Spine2_017"
+   ],
+   "foot_l": [
+    "Bip01_L_Foot_012"
+   ],
+   "foot_r": [
+    "Bip01_R_Foot_06"
+   ],
+   "hand_l": [
+    "Bip01_L_Hand_028"
+   ],
+   "hand_r": [
+    "Bip01_R_Hand_022"
+   ]
+  },
+  "pile_offset": [
+   0,
+   0,
+   0.3
+  ],
+  "flat": [
+   0.97,
+   0.93,
+   0.82
+  ],
+  "face": {
+   "r": 0.17,
+   "offset": [
+    0.12,
+    0,
+    0.04
+   ],
+   "brow": [
+    0.55,
+    0.5,
+    0.45
+   ]
+  }
+ },
+ "seal": {
+  "file": "assets/seal.glb",
+  "credit": "Seal by rkuhlf (Sketchfab, CC-BY 4.0)",
+  "height": 0.45,
+  "face_deg": 0,
+  "clips": {
+   "idle": "Idle",
+   "shuffle": "Shuffle",
+   "swim": "Swim"
+  },
+  "speed": {
+   "swim": 2.0,
+   "shuffle": 0.8
+  },
+  "bones": {
+   "head": [
+    "head",
+    "Head",
+    "Bone.010_8",
+    "Bone.009_9"
+   ]
+  },
+  "flat": [
+   0.52,
+   0.56,
+   0.64
+  ],
+  "face": {
+   "r": 0.08,
+   "offset": [
+    0.04,
+    0,
+    0.02
+   ],
+   "brow": [
+    0.2,
+    0.2,
+    0.25
+   ]
+  }
+ },
+ "fox": {
+  "file": "assets/arctic_fox.glb",
+  "credit": "fox-ish - arctic - animated by nolanfa (Sketchfab, CC-BY 4.0)",
+  "height": 0.42,
+  "face_deg": 0,
+  "clips": {
+   "idle": "idle",
+   "sneak": "walkStealthy",
+   "walk": "walkReg",
+   "run": "run",
+   "sit": "sits",
+   "jump": "jumpHor"
+  },
+  "speed": {
+   "sneak": 0.5,
+   "walk": 1.0,
+   "run": 5.0
+  },
+  "bones": {
+   "head": [
+    "head_panthArma"
+   ],
+   "neck": [
+    "neck_panthArma"
+   ],
+   "jaw": [
+    "jaw_panthArma"
+   ],
+   "ear_l": [
+    "ear.L_panthArma"
+   ],
+   "ear_r": [
+    "ear.R_panthArma"
+   ],
+   "foot_l": [
+    "toes.L_panthArma",
+    "foot.L_panthArma"
+   ],
+   "foot_r": [
+    "toes.R_panthArma",
+    "foot.R_panthArma"
+   ],
+   "hand_l": [
+    "finngers.L_panthArma"
+   ],
+   "hand_r": [
+    "fingers.R_panthArma"
+   ]
+  },
+  "flat": [
+   0.96,
+   0.96,
+   0.98
+  ],
+  "face": {
+   "r": 0.06,
+   "offset": [
+    0.03,
+    0,
+    0.01
+   ],
+   "brow": [
+    0.5,
+    0.5,
+    0.55
+   ]
+  }
+ },
+ "human": {
+  "file": "assets/human.glb",
+  "credit": "Quaternius Universal Animation Library + base character (CC0)",
+  "height": 1.75,
+  "face_deg": 0,
+  "recolor_parka": true,
+  "skin": [
+   0.96,
+   0.78,
+   0.62
+  ],
+  "clips": {
+   "idle": "Idle_Loop",
+   "walk": "Walk_Loop",
+   "run": "Sprint_Loop",
+   "crawl": "Crouch_Fwd_Loop",
+   "sit": "Sitting_Idle_Loop",
+   "crouch": "Crouch_Idle_Loop"
+  },
+  "speed": {
+   "walk": 1.35,
+   "run": 5.5,
+   "crawl": 1.0
+  },
+  "bones": {
+   "head": [
+    "Head",
+    "head"
+   ],
+   "spine": [
+    "spine_03",
+    "Spine2",
+    "spine2",
+    "Chest",
+    "spine"
+   ],
+   "hand_r": [
+    "hand_r",
+    "Hand.R",
+    "hand.R",
+    "RightHand"
+   ],
+   "hand_l": [
+    "hand_l",
+    "Hand.L",
+    "hand.L",
+    "LeftHand"
+   ],
+   "upperarm_r": [
+    "upperarm_r",
+    "UpperArm.R",
+    "RightArm"
+   ],
+   "upperarm_l": [
+    "upperarm_l",
+    "UpperArm.L",
+    "LeftArm"
+   ],
+   "lowerarm_r": [
+    "lowerarm_r",
+    "LowerArm.R",
+    "RightForeArm"
+   ],
+   "lowerarm_l": [
+    "lowerarm_l",
+    "LowerArm.L",
+    "LeftForeArm"
+   ],
+   "foot_l": [
+    "ball_l",
+    "foot_l"
+   ],
+   "foot_r": [
+    "ball_r",
+    "foot_r"
+   ]
+  },
+  "poses": {
+   "rest": {},
+   "rub": {
+    "upperarm_r": [
+     0,
+     0,
+     55
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     70
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -55
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -70
+    ]
+   },
+   "pour": {
+    "upperarm_r": [
+     0,
+     0,
+     45
+    ],
+    "lowerarm_r": [
+     0,
+     20,
+     40
+    ]
+   },
+   "stir": {
+    "upperarm_r": [
+     0,
+     0,
+     40
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     60
+    ]
+   },
+   "carry": {
+    "upperarm_r": [
+     0,
+     0,
+     35
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     80
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -35
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -80
+    ]
+   },
+   "mouth": {
+    "upperarm_r": [
+     0,
+     0,
+     60
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     120
+    ]
+   },
+   "phone": {
+    "upperarm_r": [
+     0,
+     -40,
+     75
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     40
+    ]
+   },
+   "hand_look": {
+    "upperarm_r": [
+     0,
+     0,
+     50
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     90
+    ]
+   },
+   "thumbs": {
+    "upperarm_r": [
+     0,
+     0,
+     40
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     95
+    ]
+   },
+   "arms_up": {
+    "upperarm_r": [
+     0,
+     0,
+     150
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -150
+    ]
+   },
+   "clap": {
+    "upperarm_r": [
+     0,
+     0,
+     120
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     30
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -120
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -30
+    ]
+   },
+   "shout": {
+    "upperarm_r": [
+     0,
+     0,
+     70
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     110
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -70
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -110
+    ]
+   },
+   "aim": {
+    "upperarm_r": [
+     0,
+     -10,
+     85
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     5
+    ]
+   },
+   "high_five": {
+    "upperarm_r": [
+     0,
+     0,
+     160
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     10
+    ]
+   },
+   "bino": {
+    "upperarm_r": [
+     0,
+     0,
+     70
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     120
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -70
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -120
+    ]
+   },
+   "write": {
+    "upperarm_r": [
+     0,
+     0,
+     40
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     85
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -30
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -90
+    ]
+   },
+   "point": {
+    "upperarm_r": [
+     0,
+     -15,
+     85
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     0
+    ]
+   },
+   "stretch": {
+    "upperarm_r": [
+     0,
+     0,
+     165
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -165
+    ]
+   },
+   "shiver": {
+    "upperarm_r": [
+     0,
+     0,
+     40
+    ],
+    "lowerarm_r": [
+     0,
+     0,
+     120
+    ],
+    "upperarm_l": [
+     0,
+     0,
+     -40
+    ],
+    "lowerarm_l": [
+     0,
+     0,
+     -120
+    ]
+   }
+  },
+  "note": "UAL1_Standard.glb (no root motion). No crawl clip in Standard: tunnel uses Crouch_Fwd_Loop."
+ },
+ "_face_note": "flat = our toon colour for the whole model (photo textures removed). face.r / offset (m, forward/left/up from the head bone centre) are first guesses: check on the cloud test stills."
+}

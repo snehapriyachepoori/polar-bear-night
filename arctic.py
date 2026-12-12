@@ -1,0 +1,833 @@
+"""arctic.py - the new tools for "Could You Survive One Night Next to a Polar Bear?" (Blender 5.3, EEVEE).
+Everything that animates is a PURE FUNCTION OF TIME t (seconds), like motion.py / nature.py, so any frame renders alone.
+
+  NATURAL MOVEMENT   travel()        move a root along a path at the CLIP's stride speed, with heavy start/stop ramps,
+                                     smooth turning (no foot sliding, no snapping)
+                     breath()        chest swell + breath-cloud puffs (alive even when still)
+                     look_at_bone()  head turns toward what the character notices
+                     find_bone()     bone by a list of candidate names (rigs name bones differently)
+  CARTOON FACE       face_rig()      eyes, pupils, lids, brows, 6 mouths, blush, pale, sweat on a human head bone
+                     face()          expression keys [(t, 'happy'), ...] with 0.12 s blends + automatic blinks
+  WORLD              sea_ice()       big flat sea-ice set: snow ground (with the cut-away corridor), ridges, leads,
+                                     breathing holes, ice slab + open water box for the side cut-away
+                     sky_time()      sky colour + sun angle keys (day -> dusk -> night -> dawn)
+                     aurora()        3 waving green ribbons
+  EFFECTS            snow_pile()     snow cap on the bear's back growing in steps (the 1h/2h/3h hook)
+                     snow_burst()    snow spray (lunge, skid, paw hits)
+                     puffs()         rising soft puffs: steam, smell clouds, breath, smoke
+                     xray()          see-through glowing copy of the body, yellow -> red heat
+                     frost()         frost crystals growing on a bone (the bare hand)
+                     footprints()    paw prints along a path, appearing as the walker passes
+                     flare()         flare: red light + spark head + smoke trail on a throw arc, burst on landing
+                     wobble()        tent flapping in the wind
+  PROPS              tent(), stove(), food_box(), snow_house(), air_arrow(), icon props
+"""
+import math, random
+
+try:
+    import bpy, bmesh
+    from mathutils import Vector, Euler, Matrix
+except ImportError:                       # maths below can be tested without Blender
+    bpy = bmesh = None
+    Vector = Euler = Matrix = None
+try:
+    import toon as T
+except Exception:
+    T = None
+
+O = T.O if T is not None and hasattr(T, 'O') else {}
+
+
+# ================================================================== small maths (no bpy)
+def clamp01(x): return max(0.0, min(1.0, x))
+def smooth(x): x = clamp01(x); return x * x * (3 - 2 * x)
+def lerp(a, b, k): return a + (b - a) * k
+def lerp3(a, b, k): return tuple(lerp(a[i], b[i], k) for i in range(3))
+
+
+def keys_value(t, keys):
+    """[(t, value), ...] smooth between keys; holds outside. value may be a number or a tuple."""
+    if t <= keys[0][0]: return keys[0][1]
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t <= t1:
+            k = smooth((t - t0) / max(1e-6, t1 - t0))
+            return tuple(lerp(a, b, k) for a, b in zip(v0, v1)) if isinstance(v0, (tuple, list)) else lerp(v0, v1, k)
+    return keys[-1][1]
+
+
+def _seglens(pts):
+    return [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+
+
+def path_point(pts, s):
+    """point and heading (radians) at distance s along a 2D/3D polyline"""
+    L = _seglens(pts)
+    if s <= 0 or not L: a, b = pts[0], pts[1] if len(pts) > 1 else pts[0]; s = 0; i = 0
+    for i, l in enumerate(L):
+        if s <= l or i == len(L) - 1:
+            u = clamp01(s / max(1e-9, l)); a, b = pts[i], pts[i + 1]
+            p = tuple(lerp(a[j], b[j], u) for j in range(len(a)))
+            return p, math.atan2(b[1] - a[1], b[0] - a[0])
+        s -= l
+    return pts[-1], 0.0
+
+
+def travel_s(t, t0, length, speed, accel=0.6, decel=0.6):
+    """Distance covered at time t when starting at t0, going `length` metres at top `speed` m/s,
+    reaching it after `accel` s and stopping over `decel` s (constant acceleration, so no jerky start).
+    Returns (s, moving_speed, t_end)."""
+    a1 = max(1e-6, accel); d1 = max(1e-6, decel)
+    s_acc = 0.5 * speed * a1; s_dec = 0.5 * speed * d1
+    if s_acc + s_dec > length:                        # short move: never reaches top speed
+        k = math.sqrt(length / (s_acc + s_dec)); a1 *= k; d1 *= k; speed *= k
+        s_acc = 0.5 * speed * a1; s_dec = 0.5 * speed * d1
+    cruise = (length - s_acc - s_dec) / max(1e-6, speed)
+    t_end = t0 + a1 + cruise + d1
+    u = t - t0
+    if u <= 0: return 0.0, 0.0, t_end
+    if u < a1: v = speed * u / a1; return 0.5 * v * u, v, t_end
+    u -= a1
+    if u < cruise: return s_acc + speed * u, speed, t_end
+    u -= cruise
+    if u < d1: v = speed * (1 - u / d1); return s_acc + speed * cruise + (speed + v) / 2 * u, v, t_end
+    return length, 0.0, t_end
+
+
+def turn_heading(prev, new, k):
+    d = (new - prev + math.pi) % math.tau - math.pi
+    return prev + d * k
+
+
+def blinks(t, seed=0, every=(2.4, 4.2), dur=0.14):
+    """0..1 lid closing at time t: a blink every 2.4-4.2 s (seeded, so the same every render)"""
+    R = random.Random(seed); s = R.uniform(0.3, 1.5)
+    while s < t + 1:
+        if s <= t <= s + dur: return math.sin(math.pi * (t - s) / dur)
+        s += R.uniform(*every)
+    return 0.0
+
+
+# ------------------------------------------------------------------ expressions (cartoon face)
+# eye: open 0..1.2 · pupil: size 0.5..1.6 · look: (x, y) pupils offset · brow: (height, tilt deg; + = worried/sad
+# inner up, - = angry V) · mouth: shape · blush/pale 0..1 · sweat 0..1
+EXPR = {
+    'neutral': dict(eye=1.0, pupil=1.0, look=(0, 0), brow=(0.0, 0), mouth='smile_small', blush=0.3, pale=0, sweat=0),
+    'happy':   dict(eye=0.55, pupil=1.1, look=(0, 0.1), brow=(0.15, 0), mouth='D', blush=0.9, pale=0, sweat=0),
+    'joy_closed': dict(eye=0.05, pupil=1.0, look=(0, 0), brow=(0.2, 0), mouth='D', blush=1.0, pale=0, sweat=0),
+    'wonder':  dict(eye=1.2, pupil=1.4, look=(0, 0.5), brow=(0.35, 8), mouth='o', blush=0.6, pale=0, sweat=0),
+    'grin':    dict(eye=0.8, pupil=1.0, look=(0.3, 0), brow=(0.1, -5), mouth='grin', blush=0.6, pale=0, sweat=0),
+    'scared':  dict(eye=1.2, pupil=0.5, look=(0, 0), brow=(0.4, 22), mouth='wobble', blush=0, pale=0.8, sweat=1),
+    'uhoh':    dict(eye=1.15, pupil=0.55, look=(0, 0.4), brow=(0.35, 18), mouth='o_small', blush=0, pale=0.5, sweat=0.6),
+    'panic':   dict(eye=1.25, pupil=0.45, look=(0, 0), brow=(0.45, 25), mouth='scream', blush=0, pale=0.9, sweat=1),
+    'brave':   dict(eye=0.9, pupil=1.0, look=(0, 0), brow=(-0.1, -18), mouth='shout', blush=0.4, pale=0, sweat=0.3),
+    'focus':   dict(eye=0.7, pupil=1.0, look=(0, -0.3), brow=(-0.05, -10), mouth='flat', blush=0.2, pale=0, sweat=0),
+    'proud':   dict(eye=0.6, pupil=1.0, look=(0, 0), brow=(0.1, 0), mouth='smile', blush=0.8, pale=0, sweat=0),
+    'cold':    dict(eye=0.35, pupil=1.0, look=(0, 0), brow=(0.2, 15), mouth='chatter', blush=0, pale=0.6, sweat=0),
+    'relief':  dict(eye=0.3, pupil=1.0, look=(0, 0), brow=(0.25, 10), mouth='smile', blush=0.7, pale=0, sweat=0.2),
+    'sleepy':  dict(eye=0.25, pupil=1.0, look=(0, -0.2), brow=(0.0, 5), mouth='yawn', blush=0.3, pale=0, sweat=0),
+    'cheeky':  dict(eye=0.75, pupil=1.0, look=(0, 0), brow=(0.25, -12), mouth='smirk', blush=0.6, pale=0, sweat=0),
+    'impressed': dict(eye=1.15, pupil=1.3, look=(0, 0.2), brow=(0.3, 5), mouth='o', blush=0.5, pale=0, sweat=0),
+}
+MOUTHS = ('smile_small', 'smile', 'D', 'grin', 'o', 'o_small', 'wobble', 'scream', 'shout', 'flat', 'chatter', 'yawn', 'smirk')
+
+
+def expr_at(t, keys, blend=0.12):
+    """Blend the numeric parts of the expressions; the mouth switches at the key (cartoon mouths pop)."""
+    if not keys: return dict(EXPR['neutral'])
+    cur = keys[0]; nxt = None
+    for i, k in enumerate(keys):
+        if k[0] <= t: cur = k; nxt = keys[i + 1] if i + 1 < len(keys) else None
+    a = EXPR[cur[1]]
+    prev = None
+    for k in keys:
+        if k[0] < cur[0]: prev = k
+    if prev and t - cur[0] < blend:
+        p = EXPR[prev[1]]; u = smooth((t - cur[0]) / blend)
+        out = {}
+        for kk, v in a.items():
+            pv = p[kk]
+            if isinstance(v, str): out[kk] = v
+            elif isinstance(v, tuple): out[kk] = tuple(lerp(x, y, u) for x, y in zip(pv, v))
+            else: out[kk] = lerp(pv, v, u)
+        return out
+    return dict(a)
+
+
+# ================================================================== bpy helpers
+def _link(o):
+    bpy.context.scene.collection.objects.link(o); O[o.name] = o; return o
+
+
+def empty(name, loc=(0, 0, 0), parent=None):
+    e = _link(bpy.data.objects.new(name, None)); e.location = loc
+    if parent: e.parent = parent
+    return e
+
+
+def mesh(name, bm, m, parent=None, loc=(0, 0, 0), smooth_shade=True):
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    if smooth_shade:
+        for p in me.polygons: p.use_smooth = True
+    o = _link(bpy.data.objects.new(name, me))
+    for mm in (m if isinstance(m, (list, tuple)) else [m]):
+        if mm: me.materials.append(mm)
+    o.location = loc
+    if parent: o.parent = parent
+    return o
+
+
+def sphere(name, r, loc, m, parent=None, scale=(1, 1, 1), seg=16):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg // 2), radius=r)
+    o = mesh(name, bm, m, parent, loc); o.scale = scale; return o
+
+
+def box(name, size, loc, m, parent=None, rot=(0, 0, 0)):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    o = mesh(name, bm, m, parent, loc, False); o.rotation_euler = rot; return o
+
+
+def cyl(name, r, depth, loc, m, parent=None, rot=(0, 0, 0), seg=24, r2=None):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=depth)
+    o = mesh(name, bm, m, parent, loc); o.rotation_euler = rot; return o
+
+
+def emit_mat(name, col, strength=1.0, alpha=1.0):
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*T.lin(col), 1); em.inputs[1].default_value = strength
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    if alpha < 1.0:
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+        mx.inputs[0].default_value = alpha; L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2]); L(mx.outputs[0], out.inputs[0])
+        for a, v in (('blend_method', 'BLEND'), ('surface_render_method', 'BLENDED')):
+            try: setattr(m, a, v)
+            except Exception: pass
+    else:
+        L(em.outputs[0], out.inputs[0])
+    return m
+
+
+def set_emit(m, col=None, strength=None):
+    for n in m.node_tree.nodes:
+        if n.type == 'EMISSION':
+            if col is not None: n.inputs[0].default_value = (*T.lin(col), 1)
+            if strength is not None: n.inputs[1].default_value = strength
+
+
+def show(o, on):
+    for x in [o] + list(getattr(o, 'children_recursive', [])):
+        x.hide_render = not on; x.hide_viewport = not on
+
+
+def find_bone(root, names):
+    """First pose bone whose name matches one of `names` (exact, then case-insensitive substring)."""
+    arm = bpy.data.objects.get(root.get('arm', '')) if root.get('arm') else None
+    if not arm: return None, None
+    names = [names] if isinstance(names, str) else names
+    for n in names:
+        if n in arm.pose.bones: return arm, arm.pose.bones[n]
+    low = {b.name.lower(): b for b in arm.pose.bones}
+    for n in names:
+        for k, b in low.items():
+            if n.lower() in k: return arm, b
+    return arm, None
+
+
+def bone_world(root, names):
+    arm, pb = find_bone(root, names)
+    if not pb: return root.matrix_world.translation.copy()
+    return arm.matrix_world @ pb.head
+
+
+def bone_rot(root, names, rot_deg):
+    """Add a rotation (degrees, bone-local XYZ) on top of the clip pose for this frame (call after N.play)."""
+    arm, pb = find_bone(root, names)
+    if not pb or not any(rot_deg): return
+    q = Euler(tuple(math.radians(x) for x in rot_deg)).to_quaternion()
+    if pb.rotation_mode == 'QUATERNION': pb.rotation_quaternion = pb.rotation_quaternion @ q
+    else: pb.rotation_euler = (pb.rotation_euler.to_quaternion() @ q).to_euler(pb.rotation_mode)
+
+
+def bone_scale(root, names, s):
+    """absolute scale (set every frame; never multiplied, so nothing builds up from frame to frame)"""
+    arm, pb = find_bone(root, names)
+    if pb: pb.scale = s
+
+
+def reset_pose(root):
+    """Every bone back to rest before a frame is posed (bones a clip does not key would otherwise keep last
+    frame's extra rotation)."""
+    arm = bpy.data.objects.get(root.get('arm', '')) if root.get('arm') else None
+    if not arm: return
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+        pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+
+
+def pose_clips(root, items, fps=30):
+    """Pose a rigged actor from weighted clip samples: items = [(clip, u_seconds, weight, loop), ...].
+    u is the time INSIDE the clip, chosen by anim.py: for walking/running it comes from the distance travelled
+    (u = metres / clip stride speed), so the feet stay planted however the speed ramps up or down."""
+    import nature as N
+    bank = N._CLIPS.get(root.get('arm'))
+    if not bank: return
+    acc = {}; tot = sum(max(w, 0.0) for _, _, w, _ in items) or 1.0
+    for clip, u, w, loop in items:
+        if w <= 0: continue
+        key = next((k for k in bank if k.lower() == clip.lower()), None) or next((k for k in bank if clip.lower() in k.lower()), None)
+        if key is None: print('missing clip', clip); continue
+        ch, (fa, fb) = bank[key]; L = max(1.0, fb - fa); f = u * fps
+        f = fa + (f % L if loop else min(max(f, 0.0), L))
+        for owner, attr, i, fc in ch:
+            k = (id(owner), attr, i); v = fc.evaluate(f) * w / tot
+            if k in acc: acc[k][3] += v
+            else: acc[k] = [owner, attr, i, v]
+    for owner, attr, i, v in acc.values():
+        try: getattr(owner, attr)[i] = v
+        except Exception:
+            try: setattr(owner, attr, v)
+            except Exception: pass
+    arm = bpy.data.objects.get(root['arm'])
+    for pb in arm.pose.bones:
+        if pb.rotation_mode == 'QUATERNION': pb.rotation_quaternion.normalize()
+
+
+# ================================================================== natural movement
+def travel(root, t, pts, t0, speed, accel=0.6, decel=0.6, turn=0.25, z=0.0, face_offset=0.0):
+    """Move `root` along pts [(x, y), ...] starting at t0 at the clip's own stride speed (m/s), so the feet never
+    slide: walk ~1.2-1.5, trot ~3, bear charge ~9-11 (measure once per clip with stride_test.py in the cloud).
+    Heavy animals: accel ~1.0 (3 strides to top speed), stop with decel ~0.5 + snow_burst.
+    The body turns smoothly into each new segment (`turn` s look-ahead). Returns (moving_speed, t_end)."""
+    L = sum(_seglens(pts)); s, v, t_end = travel_s(t, t0, L, speed, accel, decel)
+    p, h = path_point(pts, s)
+    _, h2 = path_point(pts, min(L, s + speed * turn))
+    root.location = (p[0], p[1], z + root.get('z_foot_offset', 0.0))
+    root.rotation_euler = (0, 0, turn_heading(h, h2, 0.5) + math.radians(face_offset))
+    return v, t_end
+
+
+def place(root, xy, heading_deg, z=0.0):
+    root.location = (xy[0], xy[1], z + root.get('z_foot_offset', 0.0))
+    root.rotation_euler = (0, 0, math.radians(heading_deg))
+
+
+def breath(root, t, rate=0.35, amount=0.015, bone=('spine1', 'spine', 'chest', 'body'), puff=None, seed=0):
+    """Breathing: the chest bone swells `amount` at `rate` breaths/s (bear resting 0.3, panting 1.6).
+    puff = a puffs() group in front of the nose: each out-breath releases a small cloud (cold air)."""
+    k = 0.5 - 0.5 * math.cos(math.tau * rate * t + seed)
+    bone_scale(root, bone, (1 + amount * k, 1 + amount * 0.6 * k, 1 + amount * k))
+    return k
+
+
+def look_at_bone(root, t, keys, bone=('head',)):
+    """Head turns (yaw, pitch degrees) toward what the character notices: keys [(t, (pitch, yaw)), ...].
+    Write the turn 0.2 s BEFORE the body moves (the eyes lead)."""
+    if not keys: return
+    p, y = keys_value(t, [(k[0], tuple(k[1])) for k in keys])
+    bone_rot(root, bone, (p, 0, y))
+
+
+# ================================================================== cartoon face on a human head
+def _fm(name, col): return T.toon(name, col, shade=0.85)
+
+
+def flatten(root, col, keep=()):
+    """OUR LOOK on a ready-made model: every material (photo textures too) becomes one flat toon colour.
+    col = sRGB, or {material-name-substring: sRGB, '*': default}. keep = material substrings left alone."""
+    cols = col if isinstance(col, dict) else {'*': col}
+    obs = [o for o in bpy.data.objects if o.type == 'MESH' and (o.parent and (o.parent == root or o.parent.parent == root or
+           (o.parent.parent and o.parent.parent.parent == root)))]
+    for o in obs:
+        for i, sl in enumerate(o.material_slots):
+            n = (sl.material.name if sl.material else '').lower()
+            if any(k.lower() in n for k in keep): continue
+            c = next((v for k, v in cols.items() if k != '*' and k.lower() in n), cols.get('*'))
+            if c is not None: sl.material = T.toon(f'{root.name}_flat_{tuple(round(x, 3) for x in c)}', c)
+
+
+def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
+             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10)):
+    """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
+    A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
+    Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
+    face() moves the parts in simple face coordinates. forward = the character's front in world space at build
+    time (load_animal faces +X with face_deg=0). Returns F for face(). Checked on the first cloud test frame."""
+    arm, pb = find_bone(root, head_bone)
+    assert pb is not None, 'head bone not found: set rig_map.json "head"'
+    arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    hb = arm.data.bones[pb.name]
+    h0 = arm.matrix_world @ hb.head_local; h1 = arm.matrix_world @ hb.tail_local
+    if radius is None: radius = max(0.08, (h1 - h0).length * 0.55)
+    fw = Vector(forward).normalized(); upv = Vector(up).normalized(); side = upv.cross(fw).normalized()
+    c = (h0 + h1) / 2 + fw * offset[0] + side * offset[1] + upv * offset[2]   # animals: eyes sit ahead of the head bone
+    fr = empty(name + '_face')
+    fr.matrix_world = Matrix((
+        (fw.x, side.x, upv.x, c.x), (fw.y, side.y, upv.y, c.y), (fw.z, side.z, upv.z, c.z), (0, 0, 0, 1)))
+    bpy.context.view_layer.update(); mw = fr.matrix_world.copy()
+    fr.parent = arm; fr.parent_type = 'BONE'; fr.parent_bone = pb.name
+    bpy.context.view_layer.update(); fr.matrix_world = mw
+    r = radius; F = {'name': name, 'r': r, 'root': fr, 'parts': {}}; P = F['parts']
+    white = _fm('face_white', (1, 1, 1)); black = _fm('face_black', (0.05, 0.04, 0.06))
+    skin_m = _fm(name + '_skin', skin); blush = emit_mat('face_blush', (1.0, 0.55, 0.6), 1.0, 0.75)
+    pale = emit_mat('face_pale', (0.72, 0.86, 1.0), 1.0, 0.45); brow_m = _fm(name + '_brow', brow)
+    mouth_m = _fm('face_mouth', (0.45, 0.10, 0.14)); sweat_m = _fm('face_sweat', (0.62, 0.86, 1.0))
+    disc = (0, math.pi / 2, 0)                          # cylinder axis (local Z) -> forward
+    for s, tag in ((1, 'L'), (-1, 'R')):
+        P['eye' + tag] = sphere(f'{name}_eye{tag}', r * 0.30, (r * 0.80, s * r * 0.36, r * 0.12), white, fr, (0.55, 0.92, 1.18), 20)
+        p = sphere(f'{name}_pup{tag}', r * 0.14, (r * 0.97, s * r * 0.36, r * 0.12), black, fr, (0.4, 1, 1), 14); P['pup' + tag] = p
+        P['hl' + tag] = sphere(f'{name}_hl{tag}', r * 0.045, (r * 1.02, s * r * 0.31, r * 0.19), _fm('face_hl', (1, 1, 1)), fr, (0.5, 1, 1), 8)
+        P['lid' + tag] = sphere(f'{name}_lid{tag}', r * 0.32, (r * 0.81, s * r * 0.36, r * 0.12), skin_m, fr, (0.6, 0.95, 1.2), 20)
+        b = box(f'{name}_brow{tag}', (r * 0.06, r * 0.34, r * 0.07), (r * 0.92, s * r * 0.36, r * 0.52), brow_m, fr); b['s'] = s
+        P['brow' + tag] = b
+        bl = cyl(f'{name}_blush{tag}', r * 0.17, r * 0.01, (r * 0.93, s * r * 0.56, -r * 0.22), blush, fr, disc, 16); P['blush' + tag] = bl
+    P['pale'] = sphere(f'{name}_pale', r * 1.04, (0, 0, r * 0.1), pale, fr, (1.0, 1.0, 1.05), 20)
+    P['sweat'] = sphere(f'{name}_sweat', r * 0.07, (r * 0.7, r * 0.72, r * 0.45), sweat_m, fr, (1, 1, 1.5), 10)
+    for mname in (MOUTHS if mouths else ()):         # animals keep their own jaw
+        P['m_' + mname] = _mouth_mesh(f'{name}_m_{mname}', mname, r, mouth_m, fr, (r * 0.93, 0, -r * 0.40))
+    for o in P.values(): o.visible_shadow = False
+    T.noink(P['pale'], P['blushL'], P['blushR'], P['hlL'], P['hlR'])
+    arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
+    return F
+
+
+def _mouth_mesh(name, shape, r, m, parent, loc):
+    """Flat mouth shapes drawn in the face frame: x = forward (flat), y = side, z = up."""
+    bm = bmesh.new(); w = r * 0.42
+    def poly(pts):
+        vs = [bm.verts.new((0, x, y)) for x, y in pts]; bm.faces.new(vs)
+    def arc(cx, cy, rx, ry, a0, a1, n=14): return [(cx + rx * math.cos(a), cy + ry * math.sin(a)) for a in [a0 + (a1 - a0) * i / n for i in range(n + 1)]]
+    th = r * 0.05
+    if shape in ('smile_small', 'smile', 'smirk'):
+        k = 0.6 if shape == 'smile_small' else 1.0
+        top = arc(0, r * 0.1, w * k, r * 0.18 * k, math.pi * 1.1, math.pi * 1.9)
+        bot = arc(0, r * 0.1 - th, w * k, r * 0.18 * k, math.pi * 1.9, math.pi * 1.1)
+        if shape == 'smirk': top = [(x, y + 0.25 * x) for x, y in top]; bot = [(x, y + 0.25 * x) for x, y in bot]
+        poly(top + bot)
+    elif shape in ('D', 'grin'):
+        ry = (0.30 if shape == 'D' else 0.16) * r; rx = (1.0 if shape == 'D' else 1.15) * w
+        poly(arc(0, 0, rx, ry, math.pi, math.tau))
+    elif shape in ('shout', 'scream', 'yawn', 'o', 'o_small'):
+        ry = {'shout': 0.32, 'scream': 0.42, 'yawn': 0.38, 'o': 0.22, 'o_small': 0.13}[shape] * r
+        rx = {'shout': 0.7, 'scream': 0.62, 'yawn': 0.5, 'o': 0.32, 'o_small': 0.2}[shape] * w
+        poly(arc(0, 0, rx, ry, 0, math.tau)[:-1])
+    elif shape == 'wobble':
+        pts = [(-w + 2 * w * i / 12, 0.03 * r * math.sin(i * 1.9)) for i in range(13)]
+        poly(pts + [(x, y - th) for x, y in reversed(pts)])
+    elif shape == 'flat':
+        poly([(-w * 0.7, 0), (w * 0.7, 0), (w * 0.7, -th), (-w * 0.7, -th)])
+    elif shape == 'chatter':
+        pts = [(-w * 0.8 + 1.6 * w * i / 8, (r * 0.05 if i % 2 else -r * 0.05)) for i in range(9)]
+        poly(pts + [(x, y - th) for x, y in reversed(pts)])
+    return mesh(name, bm, m, parent, loc, False)
+
+
+def face(F, t, keys, seed=0, talk=None):
+    """Pose the face for time t. keys = [(t, 'happy'), (t, 'scared'), ...] (names in EXPR).
+    Automatic blinks; talk = [(t0, t1)] flaps the mouth (only when the character itself speaks)."""
+    e = expr_at(t, keys); P = F['parts']; r = F['r']
+    eye = clamp01(e['eye'] * (1 - blinks(t, seed)))
+    for tag in 'LR':
+        lid = P['lid' + tag]                           # skin lid slides down from the top as the eye closes
+        lid.hide_render = eye > 0.97
+        lid.scale = (0.6, 0.95, max(0.05, 1.2 * (1 - eye)))
+        lid.delta_location = (0, 0, r * 0.32 * 1.2 * eye)
+        s = e['pupil']; pup = P['pup' + tag]
+        pup.scale = (0.4, s, s)
+        pup.hide_render = P['hl' + tag].hide_render = eye < 0.15
+        lx, ly = e['look']; pup.delta_location = (0, lx * r * 0.08, ly * r * 0.07)
+        b = P['brow' + tag]; h, tilt = e['brow']
+        b.delta_location = (0, 0, h * r * 0.45)
+        b.delta_rotation_euler = (math.radians(tilt) * b['s'], 0, 0)
+        P['blush' + tag].hide_render = e['blush'] < 0.15
+        P['blush' + tag].delta_scale = (max(e['blush'], 1e-3),) * 3
+    P['pale'].hide_render = e['pale'] < 0.15
+    P['sweat'].hide_render = e['sweat'] < 0.4
+    P['sweat'].delta_location = (0, 0, -r * 0.3 * ((t * 0.8) % 1.0))
+    m = e['mouth']
+    if talk and any(a <= t <= b for a, b in talk) and m in ('smile', 'smile_small', 'flat'):
+        m = 'o_small' if int(t * 9) % 2 else m
+    if m == 'chatter' and int(t * 14) % 2: m = 'flat'
+    for mn in MOUTHS:
+        if 'm_' + mn in P: P['m_' + mn].hide_render = (mn != m)
+
+
+# ================================================================== world
+SNOW = (0.94, 0.97, 1.0); ICE = (0.74, 0.88, 0.98); SEA = (0.20, 0.50, 0.78); DEEP = (0.06, 0.18, 0.36)
+
+
+def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), seed=3, holes=(), leads=(), ridges=()):
+    """The whole set on one big flat sheet of sea ice (z = 0), with:
+      - an ICE SLAB (0.8 m thick) over open water at `cut` (the hunting hole, seen from the side in the cut-away)
+      - a CORRIDOR south of it with no ground (the camera stands there for the cut-away); 'corridor_lid' covers
+        it in every other shot, hide it only in the cut-away shot
+      - holes [(x, y, r)] dark breathing holes, leads [((x0, y0), (x1, y1), width)] open water strips,
+        ridges [((x0, y0), (x1, y1), height)] pressure ridges of tilted ice blocks
+    Returns dict of objects."""
+    R = random.Random(seed); W = {}
+    snow = T.toon('snow', SNOW, shade=0.84); ice = T.toon('ice', ICE, shade=0.78); sea = T.toon('sea', SEA, shade=0.85)
+    deep = emit_mat('deepwater', DEEP, 1.0)
+    (cx0, cx1), (cy0, cy1) = cut; (kx0, kx1), (ky0, ky1) = corridor
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=160, y_segments=160, size=size / 2)
+    gone = []
+    for f in bm.faces:
+        p = f.calc_center_median()
+        inside = (cx0 < p.x < cx1 and cy0 < p.y < cy1) or (kx0 < p.x < kx1 and ky0 < p.y < ky1)
+        if inside: gone.append(f)
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    for v in bm.verts:                                # soft wind-blown drifts, flat where the action is
+        x, y = v.co.x, v.co.y
+        v.co.z = 0.08 * math.sin(x * 0.21 + seed) * math.cos(y * 0.17) + 0.04 * math.sin(x * 0.7 + y * 0.5)
+        if -25 < x < 120 and -85 < y < 40: v.co.z = 0.0          # every place anyone stands is flat: feet never float or sink
+    W['ground'] = g = mesh('ice_ground', bm, snow); g.visible_shadow = False
+    # slab with the hunting hole
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector((cx1 - cx0, cy1 - cy0, 0.8)), verts=bm.verts)
+    W['slab'] = slab = mesh('ice_slab', bm, [snow, ice], None, ((cx0 + cx1) / 2, (cy0 + cy1) / 2, -0.4), False)
+    for p in slab.data.polygons:                      # top face snow, the sides blue ice
+        p.material_index = 0 if p.normal.z > 0.5 else 1
+    T.ink(slab, 0.01)
+    # open water box under the slab and the corridor: no front (-y) face, so the cut-away camera sees inside
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector((cx1 - cx0, (cy1 - ky0), 6.0)), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=Vector((0, 0, -3.8)), verts=bm.verts)
+    front = [f for f in bm.faces if f.normal.y < -0.5]; top = [f for f in bm.faces if f.normal.z > 0.5]
+    bmesh.ops.delete(bm, geom=front + top, context='FACES')
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    W['water'] = wb = mesh('water_box', bm, deep, None, ((cx0 + cx1) / 2, (ky0 + cy1) / 2, 0), False)
+    T.noink(wb); wb.visible_shadow = False
+    W['corridor_lid'] = lid = box('corridor_lid', (kx1 - kx0 + 0.2, ky1 - ky0 + 0.2, 0.04), ((kx0 + kx1) / 2, (ky0 + ky1) / 2, -0.02), snow)
+    lid.visible_shadow = False
+    W['holes'] = []
+    for i, (x, y, r) in enumerate(holes):
+        h = cyl(f'hole{i}', r, 0.02, (x, y, 0.005), sea, seg=28); T.noink(h); W['holes'].append(h)
+        rim = cyl(f'hole{i}_rim', r * 1.35, 0.05, (x, y, 0.0), T.toon('rim', (0.86, 0.94, 1.0)), seg=28)
+        rim.scale = (1, 1, 1); W['holes'].append(rim)
+    for i, ((x0, y0), (x1, y1), w) in enumerate(leads):
+        L = math.dist((x0, y0), (x1, y1)); a = math.atan2(y1 - y0, x1 - x0)
+        b = box(f'lead{i}', (L, w, 0.04), ((x0 + x1) / 2, (y0 + y1) / 2, 0.0), sea, rot=(0, 0, a)); T.noink(b)
+    for i, ((x0, y0), (x1, y1), hgt) in enumerate(ridges):
+        n = int(math.dist((x0, y0), (x1, y1)) / 1.4)
+        for j in range(n):
+            u = j / max(1, n - 1); x = lerp(x0, x1, u) + R.uniform(-0.6, 0.6); y = lerp(y0, y1, u) + R.uniform(-0.6, 0.6)
+            s = R.uniform(0.6, 1.0) * hgt
+            blk = box(f'ridge{i}_{j}', (R.uniform(1.0, 2.2), R.uniform(0.3, 0.6), s), (x, y, s * 0.3), ice if j % 2 else snow,
+                      rot=(R.uniform(-0.5, 0.5), R.uniform(-0.6, 0.6), R.uniform(0, math.pi)))
+            T.ink(blk, 0.01)
+    # far horizon: low ice cliffs and bergs all around so no shot ever sees an edge
+    for i in range(26):
+        a = i / 26 * math.tau + R.uniform(-0.05, 0.05); d = size * 0.42
+        hgt = R.uniform(2, 7)
+        b = box(f'horizon{i}', (R.uniform(14, 28), R.uniform(6, 12), hgt), (math.cos(a) * d, math.sin(a) * d, hgt * 0.4), ice,
+                rot=(0, 0, a + R.uniform(-0.3, 0.3)))
+        b.visible_shadow = False
+    return W
+
+
+def sky_time(t, keys, sun=None):
+    """keys = [(t, sky sRGB, sun elevation deg, sun yaw deg), ...] -> sky colour + sun direction.
+    (Toon materials are flat, so night darkness comes from the post grade in style.json; this sets the sky and
+    the side the shadows fall to.)"""
+    col = keys_value(t, [(k[0], tuple(k[1])) for k in keys])
+    T.sky(col)
+    sun = sun or O.get('sun') or bpy.data.objects.get('sun')
+    if sun:
+        el = keys_value(t, [(k[0], k[2]) for k in keys]); yaw = keys_value(t, [(k[0], k[3]) for k in keys])
+        sun.rotation_euler = Euler((math.radians(90 - el), 0, math.radians(yaw)))
+
+
+def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.35, 1.0, 0.6), col2=(0.55, 0.45, 1.0)):
+    """Three curtain ribbons high in the sky (emissive, see-through at the bottom). aurora_wave() moves them."""
+    g = empty(name, center)
+    for i in range(n):
+        bm = bmesh.new(); seg = 60
+        top = []; bot = []
+        for j in range(seg + 1):
+            x = -width / 2 + width * j / seg
+            bot.append(bm.verts.new((x, i * 14, 0))); top.append(bm.verts.new((x, i * 14, 18 + 6 * i)))
+        for j in range(seg): bm.faces.new((bot[j], bot[j + 1], top[j + 1], top[j]))
+        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', col if i != 1 else col2, 1.6, 0.55), g, smooth_shade=True)
+        T.noink(o); o.visible_shadow = False; o['seed'] = i * 1.7
+    return g
+
+
+def aurora_wave(g, t, on=True):
+    show(g, on)
+    if not on: return
+    for o in g.children:
+        me = o.data; s = o['seed']
+        for v in me.vertices:
+            x0 = v.co.x
+            v.co.y = (v.co.y // 14) * 14 + 4.0 * math.sin(x0 * 0.05 + t * 0.45 + s) + 2.0 * math.sin(x0 * 0.13 - t * 0.7)
+
+
+# ================================================================== effects
+def snow_pile(name, root, bone=('spine', 'Spine', 'back'), size=(1.0, 0.55, 0.2), offset=(0, 0, 0.32)):
+    """Snow cap that sits on the animal's back (parented to a spine bone). snow_pile_level() grows it."""
+    arm, pb = find_bone(root, bone)
+    m = T.toon('snowcap', (0.98, 0.99, 1.0), shade=0.86)
+    o = sphere(name, 0.5, (0, 0, 0), m, seg=20, scale=size)
+    if pb:
+        o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = pb.name
+    o.location = offset; o['full'] = list(size); T.ink(o, 0.006)
+    return o
+
+
+def snow_pile_level(o, t, keys):
+    """keys [(t, 0..1)]; steps when keys jump (the time-jump hook), 0 hides it"""
+    k = keys_value(t, keys); f = o['full']
+    o.hide_render = k < 0.02
+    o.scale = (f[0] * (0.6 + 0.4 * k), f[1] * (0.6 + 0.4 * k), max(1e-3, f[2] * k))
+
+
+def burst_build(name, n=60, col=(1, 1, 1), size=(0.03, 0.08), seed=1):
+    """A pool of snow grains for snow_burst()."""
+    R = random.Random(seed); g = empty(name)
+    m = T.toon(name + '_m', col, shade=0.9)
+    for i in range(n):
+        p = sphere(f'{name}_{i}', R.uniform(*size), (0, 0, 0), m, g, seg=6)
+        p['v'] = (R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(0.6, 1.4)); p['s'] = R.uniform(0.6, 1.4)
+        p.visible_shadow = False
+    T.noink(*g.children)
+    return g
+
+
+def snow_burst(g, t, t0, loc, power=3.0, dur=0.9, dir=(0, 0, 0)):
+    """Snow grains thrown up from loc at t0, falling with gravity, shrinking away (pure function of t)."""
+    u = t - t0
+    on = 0 <= u <= dur; show(g, on)
+    if not on: return
+    for p in g.children:
+        vx, vy, vz = p['v']
+        vx = vx * power * 0.5 + dir[0]; vy = vy * power * 0.5 + dir[1]; vz = vz * power
+        z = loc[2] + vz * u - 4.9 * u * u
+        p.location = (loc[0] + vx * u, loc[1] + vy * u, max(loc[2], z))
+        k = max(0.0, 1 - u / dur) * p['s']; p.scale = (k, k, k)
+
+
+def puffs_build(name, n=14, col=(1, 1, 1), alpha=0.6, r=0.12, seed=2):
+    """Pool of soft puffs (steam, breath, smoke, smell clouds: pass the colour)."""
+    R = random.Random(seed); g = empty(name)
+    m = emit_mat(name + '_m', col, 1.0, alpha)
+    for i in range(n):
+        p = sphere(f'{name}_{i}', r, (0, 0, 0), m, g, seg=10)
+        p['ph'] = i / n; p['dx'] = R.uniform(-1, 1); p['dy'] = R.uniform(-1, 1); p['s'] = R.uniform(0.7, 1.3)
+        p.visible_shadow = False
+    T.noink(*g.children)
+    return g
+
+
+def puffs(g, t, loc, on=True, rise=0.6, spread=0.25, life=2.0, grow=2.5, wind=(0, 0, 0), path=None, t0=0.0):
+    """Puffs rising from loc and drifting with wind, each born, growing and fading (looping, pure function of t).
+    path = [(x, y, z), ...] makes them travel along a curve instead (the smell crossing the ice), life = travel time."""
+    show(g, on)
+    if not on: return
+    for p in g.children:
+        u = ((t - t0) / life + p['ph']) % 1.0
+        if path:
+            L = sum(_seglens(path)); q, _ = path_point(path, u * L)
+            x, y, z = q[0] + p['dx'] * spread, q[1] + p['dy'] * spread, q[2] + 0.3 * math.sin(u * 9 + p['ph'] * 6)
+        else:
+            x = loc[0] + p['dx'] * spread * u + wind[0] * u * life
+            y = loc[1] + p['dy'] * spread * u + wind[1] * u * life
+            z = loc[2] + rise * u * life + wind[2] * u * life
+        p.location = (x, y, z)
+        k = p['s'] * (0.3 + grow * u) * math.sin(math.pi * min(1.0, u * 1.15))
+        p.scale = (max(k, 1e-3),) * 3
+
+
+def xray_build(name, root, col=(1.0, 0.85, 0.3)):
+    """See-through glowing copy of every body mesh of an animal (shares the armature, so it moves with the clips).
+    xray() fades it in and heats it yellow -> orange -> red."""
+    m = emit_mat(name + '_m', col, 1.4, 0.7)
+    out = []
+    for o in [c for c in root.children_recursive if c.type == 'MESH' and not c.hide_render]:
+        x = o.copy(); x.data = o.data; x.name = f'{name}_{o.name}'
+        bpy.context.scene.collection.objects.link(x)
+        x.material_slots and None
+        x.data = o.data.copy()
+        x.data.materials.clear(); x.data.materials.append(m)
+        x.hide_render = True; x.visible_shadow = False; out.append(x); O[x.name] = x
+    T.noink(*out)
+    return {'objs': out, 'mat': m, 'body': [c for c in root.children_recursive if c.type == 'MESH']}
+
+
+def xray(X, t, t0, t1, heat_keys=((0, 0.0), (1, 1.0))):
+    on = t0 <= t < t1
+    for o in X['objs']: o.hide_render = not on
+    for o in X['body']:
+        if 'hidden_by_x' not in o: o['hidden_by_x'] = bool(o.hide_render)
+        o.hide_render = on or o['hidden_by_x']
+    if not on: return
+    u = clamp01((t - t0) / max(1e-6, t1 - t0)); h = keys_value(u, list(heat_keys))
+    col = keys_value(h, [(0.0, (1.0, 0.92, 0.35)), (0.5, (1.0, 0.55, 0.15)), (1.0, (1.0, 0.15, 0.10))])
+    set_emit(X['mat'], col, 1.2 + 1.4 * h)
+
+
+def frost_build(name, root, bone=('hand_r', 'hand.R', 'Hand_R', 'hand'), n=22, seed=4):
+    """Frost crystals on a hand (or any bone). frost() grows them."""
+    arm, pb = find_bone(root, bone); R = random.Random(seed)
+    g = empty(name)
+    if pb: g.parent = arm; g.parent_type = 'BONE'; g.parent_bone = pb.name
+    m = T.toon(name + '_m', (0.92, 0.97, 1.0), shade=0.9); w = T.toon(name + '_white', (1, 1, 1), shade=0.95)
+    cap = sphere(name + '_cap', 0.055, (0, 0.05, 0), w, g, seg=12, scale=(1, 1.4, 0.8)); cap['cap'] = 1
+    for i in range(n):
+        d = cyl(f'{name}_{i}', 0.006, 0.03, (R.uniform(-0.04, 0.04), R.uniform(0.0, 0.11), R.uniform(-0.03, 0.03)), m, g, seg=4,
+                rot=(R.uniform(0, 3), R.uniform(0, 3), R.uniform(0, 3)), r2=0.0)
+        d['at'] = R.uniform(0, 1)
+    T.noink(*g.children)
+    return g
+
+
+def frost(g, t, t0, t1):
+    u = clamp01((t - t0) / max(1e-6, t1 - t0)); show(g, u > 0)
+    for c in g.children:
+        if c.get('cap'): k = smooth(u) * 0.9; c.scale = (k, 1.4 * k, 0.8 * k); continue
+        k = smooth((u - c['at'] * 0.7) / 0.3); c.scale = (max(k, 1e-3),) * 3
+
+
+def footprints(name, pts, step=0.7, width=0.35, size=0.16, z=0.012):
+    """Paw prints along a path (alternating left/right). footprints_upto() shows them as the walker passes."""
+    g = empty(name); m = T.toon(name + '_m', (0.70, 0.80, 0.92), shade=0.9)
+    L = sum(_seglens(pts)); n = int(L / step)
+    for i in range(n):
+        p, h = path_point(pts, i * step); s = 1 if i % 2 else -1
+        x = p[0] - math.sin(h) * width * 0.5 * s; y = p[1] + math.cos(h) * width * 0.5 * s
+        pad = cyl(f'{name}_{i}', size, 0.01, (x, y, z), m, g, seg=14); pad.scale = (1.25, 1, 1); pad.rotation_euler = (0, 0, h)
+        pad['s'] = i * step; pad.visible_shadow = False
+    T.noink(*g.children)
+    g['L'] = L
+    return g
+
+
+def footprints_upto(g, s_done, on=True):
+    for c in g.children: c.hide_render = (not on) or c['s'] > s_done
+
+
+def flare_build(name='flare'):
+    g = empty(name)
+    head = sphere(name + '_head', 0.08, (0, 0, 0), emit_mat(name + '_hot', (1.0, 0.35, 0.25), 8.0), g, seg=12)
+    L = bpy.data.lights.new(name + '_light', 'POINT'); L.color = (1.0, 0.25, 0.2); L.energy = 0
+    lo = bpy.data.objects.new(name + '_light', L); bpy.context.scene.collection.objects.link(lo); lo.parent = g; O[lo.name] = lo
+    T.noink(head)
+    return {'g': g, 'head': head, 'light': lo, 'smoke': puffs_build(name + '_smoke', 18, (0.92, 0.85, 0.85), 0.5, 0.18, 9),
+            'sparks': burst_build(name + '_sparks', 40, (1.0, 0.6, 0.3), (0.015, 0.03), 7)}
+
+
+def throw_pos(t, t0, t1, p0, p1, height=2.5):
+    if t < t0: return None
+    u = min(1.0, (t - t0) / max(1e-6, t1 - t0))
+    return (lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u), lerp(p0[2], p1[2], u) + 4 * height * u * (1 - u), u)
+
+
+def flare(Fl, t, t0, t1, p0, p1, height=3.0, burn=4.0):
+    """Fired at t0 from p0 (the gun), lands at t1 on p1 (the snow BETWEEN the people and the bear), burns `burn` s:
+    bright red light, sparks at landing, smoke rising. Before t0 everything is hidden."""
+    on = t0 <= t <= t1 + burn; show(Fl['g'], on)
+    if not on:
+        show(Fl['smoke'], False); show(Fl['sparks'], False); Fl['light'].data.energy = 0; return
+    p = throw_pos(t, t0, t1, p0, p1, height)
+    Fl['g'].location = p[:3]
+    land = t >= t1
+    Fl['light'].data.energy = (4000 if land else 1500) * (1 + 0.15 * math.sin(t * 40))
+    trail = [throw_pos(t0 + (t1 - t0) * k, t0, t1, p0, p1, height)[:3] for k in (0, 0.25, 0.5, 0.75, 1.0)]
+    if not land: puffs(Fl['smoke'], t, None, True, life=max(0.3, t - t0 + 0.2), path=trail[:max(2, int(1 + 4 * p[3]))], t0=t0, spread=0.15)
+    else: puffs(Fl['smoke'], t, p1, True, rise=0.9, spread=0.5, life=2.2, grow=3.0, wind=(0.3, 0, 0))
+    snow_burst(Fl['sparks'], t, t1, p1, power=3.0, dur=0.8)
+
+
+def wobble(o, t, amp=(4, 3, 0.03), hz=2.3, on=True):
+    """Tent / flag shaking in the wind (rotation degrees x, y + scale pulse)."""
+    if not on: o.delta_rotation_euler = (0, 0, 0); o.delta_scale = (1, 1, 1); return
+    n1 = math.sin(t * hz * math.tau) + 0.5 * math.sin(t * hz * 2.7 * math.tau + 1.3)
+    n2 = math.sin(t * hz * 1.3 * math.tau + 0.7)
+    o.delta_rotation_euler = (math.radians(amp[0] * n1), math.radians(amp[1] * n2), 0)
+    o.delta_scale = (1 + amp[2] * n2, 1 - amp[2] * n1, 1)
+
+
+# ================================================================== props
+def tent(name, loc, col=(1.0, 0.62, 0.15), heading=0.0):
+    """Small dome tent (orange), door on the +X side, glowing inside at night (tent_glow())."""
+    g = empty(name, loc); g.rotation_euler = (0, 0, math.radians(heading))
+    m = T.toon(name + '_m', col); dark = T.toon(name + '_door', (0.35, 0.18, 0.08))
+    body = sphere(name + '_body', 1.0, (0, 0, 0), m, g, seg=24, scale=(1.3, 1.1, 0.95))
+    T.ink(body, 0.01)
+    door = sphere(name + '_dooro', 0.45, (1.2, 0, 0.3), dark, g, seg=16, scale=(0.15, 1, 1.2))
+    glow = sphere(name + '_glow', 1.02, (0, 0, 0), emit_mat(name + '_glowm', (1.0, 0.72, 0.3), 2.5, 0.5), g, seg=24, scale=(1.3, 1.1, 0.95))
+    glow.hide_render = True; T.noink(glow); O[name + '_glow'] = glow
+    for i, a in enumerate((0.6, 2.5, 3.8, 5.6)):
+        cyl(f'{name}_peg{i}', 0.012, 0.6, (math.cos(a) * 1.5, math.sin(a) * 1.3, 0.2), T.toon('rope', (0.9, 0.9, 0.85)), g, seg=6,
+            rot=(0.9 * math.sin(a), -0.9 * math.cos(a), 0))
+    return g
+
+
+def stove(name, loc):
+    g = empty(name, loc); metal = T.toon('stove_m', (0.55, 0.58, 0.62)); pot = T.toon('pot_m', (0.75, 0.2, 0.18))
+    cyl(name + '_base', 0.12, 0.08, (0, 0, 0.04), metal, g); cyl(name + '_pot', 0.13, 0.14, (0, 0, 0.16), pot, g)
+    fl = cyl(name + '_flame', 0.05, 0.06, (0, 0, 0.09), emit_mat('flame', (0.35, 0.6, 1.0), 3.0), g, r2=0.0); T.noink(fl)
+    for o in g.children: T.ink(o, 0.004) if o.name != name + '_flame' else None
+    return g
+
+
+def food_box(name, loc):
+    g = empty(name, loc)
+    T.ink(box(name + '_b', (0.6, 0.4, 0.35), (0, 0, 0.175), T.toon('foodbox', (0.25, 0.32, 0.38)), g), 0.006)
+    T.ink(box(name + '_lid', (0.62, 0.42, 0.05), (0, 0, 0.37), T.toon('foodlid', (0.95, 0.78, 0.15)), g), 0.006)
+    return g
+
+
+def snow_house(name, loc, r=1.7, rings=6, blocks0=16, heading=0.0):
+    """Snow house of separate blocks (spiral), each on its own empty so it can fly in (M.fly_in) in order.
+    The FRONT half (local -Y) blocks are tagged 'front' so the cut-away shot simply hides them (no boolean).
+    The entrance tunnel trench is dug LOWER than the floor (the cold trap). Returns dict."""
+    g = empty(name, loc); g.rotation_euler = (0, 0, math.radians(heading))
+    m = T.toon('snowblock', (0.96, 0.98, 1.0), shade=0.82); seam = T.toon('snowseam', (0.80, 0.88, 0.97))
+    blocks = []
+    for ring in range(rings):
+        el = (ring + 0.5) / rings * (math.pi / 2) * 0.92
+        rr = r * math.cos(el); zz = r * math.sin(el)
+        n = max(4, int(blocks0 * math.cos(el)))
+        for i in range(n):
+            a = (i + 0.5 * (ring % 2)) / n * math.tau
+            if ring < 2 and abs(((a - 0.0 + math.pi) % math.tau) - math.pi) < 0.32: continue      # door gap on +X
+            pv = empty(f'{name}_p{ring}_{i}', (math.cos(a) * rr, math.sin(a) * rr, zz), g)
+            pv.rotation_euler = (0, math.pi / 2 - el, a)
+            b = box(f'{name}_b{ring}_{i}', (0.28, 2 * math.pi * rr / n * 0.95, r * 1.45 / rings), (0, 0, 0), m, pv)
+            T.ink(b, 0.006)
+            pv['front'] = math.sin(a) < -0.05; pv['order'] = len(blocks); blocks.append(pv)
+            pv['home'] = list(pv.location); pv['rot'] = list(pv.rotation_euler)
+    cap = empty(name + '_cap', (0, 0, r * 0.99), g)
+    T.ink(sphere(name + '_capb', r * 0.25, (0, 0, 0), m, cap, seg=12, scale=(1, 1, 0.4)), 0.006); cap['order'] = len(blocks); blocks.append(cap)
+    cap['front'] = False; cap['home'] = list(cap.location); cap['rot'] = [0, 0, 0]
+    floor = cyl(name + '_bench', r * 0.85, 0.5, (-0.2, 0, 0.25), T.toon('bench', (0.90, 0.94, 1.0)), g, seg=28)   # raised sleeping bench
+    trench = empty(name + '_trench', (r + 0.9, 0, 0), g)
+    tr = box(name + '_trenchb', (2.4, 0.9, 0.6), (0, 0, -0.3), T.toon('trench', (0.70, 0.82, 0.96)), trench)
+    T.ink(tr, 0.006)
+    return {'g': g, 'blocks': blocks, 'trench': trench, 'bench': floor, 'r': r}
+
+
+def arrow3d(name, length, col, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), r=0.04):
+    g = empty(name, loc, parent); g.rotation_euler = rot; m = T.toon(name + '_m', col, shade=0.85)
+    cyl(name + '_s', r, length * 0.7, (0, 0, length * 0.35), m, g, seg=10)
+    cyl(name + '_h', r * 2.6, length * 0.3, (0, 0, length * 0.85), m, g, seg=12, r2=0.0)
+    for c in g.children: T.ink(c, 0.004)
+    return g
+
+
+def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25):
+    """Small 3D icons for the ending ring of rules: food box, layers, snow house, flare, binoculars."""
+    g = empty(name, loc, parent)
+    if kind == 'food': T.ink(box(name + '_a', (s, s * 0.7, s * 0.6), (0, 0, 0), T.toon('i_food', (0.25, 0.32, 0.38)), g), 0.005)
+    elif kind == 'layers':
+        for i, c in enumerate(((0.88, 0.22, 0.20), (0.95, 0.8, 0.3), (0.95, 0.95, 0.95))):
+            T.ink(cyl(f'{name}_{i}', s * (0.6 - 0.12 * i), s * 0.15, (0, 0, i * s * 0.16), T.toon(f'i_l{i}', c), g), 0.004)
+    elif kind == 'house':
+        T.ink(sphere(name + '_a', s * 0.6, (0, 0, 0), T.toon('i_house', (0.96, 0.98, 1.0)), g, scale=(1, 1, 0.75)), 0.005)
+    elif kind == 'flare':
+        T.ink(cyl(name + '_a', s * 0.12, s * 0.8, (0, 0, 0), T.toon('i_flare', (0.9, 0.15, 0.12)), g, rot=(0.6, 0, 0)), 0.004)
+        T.noink(sphere(name + '_b', s * 0.16, (0, -s * 0.25, s * 0.4), emit_mat('i_spark', (1, 0.6, 0.3), 4), g))
+    elif kind == 'binoculars':
+        for dx in (-1, 1): T.ink(cyl(f'{name}_{dx}', s * 0.15, s * 0.45, (dx * s * 0.18, 0, 0), T.toon('i_bino', (0.15, 0.15, 0.18)), g, rot=(1.57, 0, 0)), 0.004)
+    return g

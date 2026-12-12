@@ -1,0 +1,8 @@
+*.zip
+frames/
+frames_check/
+final/
+logs/
+__pycache__/
+*.mp4
+render_status*.txt
