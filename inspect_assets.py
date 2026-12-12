@@ -38,7 +38,7 @@ def foot_speed(arm, act, foot):
 
 for name, cfg in R.items():
     if not isinstance(cfg, dict) or 'file' not in cfg: continue
-    path = os.path.join(ROOT, 'assets', cfg['file'])
+    path = os.path.join(ROOT, cfg['file']) if cfg['file'].startswith('assets/') else os.path.join(ROOT, 'assets', cfg['file'])
     say('=' * 70); say(name, path)
     if not os.path.exists(path): say('  MISSING'); continue
     clear(); bpy.ops.import_scene.gltf(filepath=path)
@@ -60,17 +60,22 @@ for name, cfg in R.items():
         say(f'  clip {c:10s} -> {want} {"OK" if ok else "NOT FOUND"}')
     # size and facing in rest pose
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
-    meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.polygons      # same as nature.load_animal:
+              and not o.name.startswith(('glTF_not_exported', 'Icosphere'))]        # bone-shape helpers don't count
     zs = [(o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box]
     h = max(zs) - min(zs); m['height'] = round(h, 3); say(f'  rest height {h:.3f} m (rig_map wants {cfg.get("height")})')
     hb = m['bones'].get('head')
     if hb:
         hp = arm.matrix_world @ arm.data.bones[hb].head_local
-        rp = arm.matrix_world @ Vector((0, 0, 0))
-        d = (hp - rp).xy
+        pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+        rp = Vector(((min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2, 0))
+        d = (hp - rp).xy                                   # head relative to the body's bbox centre
+        fb = m['bones'].get('foot_l')
+        if d.length < 0.1 * h and fb and arm.data.bones[fb].parent:   # upright biped: head is centred -> use the toes
+            d = (arm.matrix_world @ arm.data.bones[fb].head_local - arm.matrix_world @ arm.data.bones[fb].parent.head_local).xy
         if d.length > 0.02:
             m['face_deg_measured'] = round(math.degrees(math.atan2(d.y, d.x)), 1)
-            say(f'  model faces {m["face_deg_measured"]} deg (rig_map face_deg should be {-m["face_deg_measured"]:.0f})')
+            say(f'  model faces {m["face_deg_measured"]} deg (rig_map face_deg should be {-m["face_deg_measured"]:.0f}, now {cfg.get("face_deg")})')
     arm.data.pose_position = 'POSE'
     # stride speeds
     feet = [m['bones'].get(k) for k in ('foot_l', 'foot_r', 'hand_l', 'hand_r') if m['bones'].get(k)]

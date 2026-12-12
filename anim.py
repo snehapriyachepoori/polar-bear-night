@@ -122,6 +122,7 @@ def run_timeline(segs, t, clipnames):
 
 # ================================================================== THE BEAR
 B = R['bear']; BC = B['clips']; BW = B['speed']['walk']; BR = B['speed']['run']; HA = B['head_ahead']
+BWV, BRV = 1.3, 10.0          # travel speeds the story timing was written for (stride = clip speed, measured in rig_map)
 HB1 = (HOLE1[0] - HA, HOLE1[1], 0.0)                         # lying with its chin at the hole, facing +X
 HB2 = (HOLE2[0] - HA, HOLE2[1], 0.0)
 WALK_IN_START = (HB1[0] - 2.25, 0.8)
@@ -133,7 +134,7 @@ def _walk_end(t0, pts, v, acc=0.6, dec=0.6):
 
 
 P_TO_STOP = [SLEEP, (45.0, -36.0), BEAR_STOP]
-T_ARRIVE = _walk_end(31.4, P_TO_STOP, BW)
+T_ARRIVE = _walk_end(31.4, P_TO_STOP, BWV)
 P_CLOSER = [BEAR_STOP, (63.6, -32.0)]
 P_CHASE = [(61.6, -32.0), (70.0, -36.5), (78.0, -41.0)]
 P_LEAVE_B = [(63.6, -32.0), (58.0, -34.5), (52.0, -37.0)]
@@ -143,17 +144,17 @@ COMMON = [
     Seg(-10.0, 5.25, 'lie', 'at', loop=False, rate=50, at=HB1),                       # frozen wait (Die held at its end)
     Seg(5.25, 6.6, 'attack', 'at', loop=False, rate=1.1, at=HB1),                      # SNAP
     Seg(6.6, 8.2, 'idle', 'at', at=HB1),
-    Seg(8.2, 10.6, 'walk', 'path', pts=[WALK_IN_START, (HB1[0], HB1[1])], v=BW, stride=BW),
+    Seg(8.2, 10.6, 'walk', 'path', pts=[WALK_IN_START, (HB1[0], HB1[1])], v=BWV, stride=BW),
     Seg(10.6, 11.0, 'lie', 'at', loop=False, rate=2.0, at=HB1),
     Seg(11.0, 12.8, 'eat', 'at', rate=0.55, at=EAT),
-    Seg(12.8, 14.0, 'walk', 'path', pts=[(HB1[0], HB1[1]), (HB1[0] - 0.6, HB1[1] + 0.25), (HB1[0] - 1.9, HB1[1] + 0.6)], v=BW, stride=BW, fit=False),
+    Seg(12.8, 14.0, 'walk', 'path', pts=[(HB1[0], HB1[1]), (HB1[0] - 0.6, HB1[1] + 0.25), (HB1[0] - 1.9, HB1[1] + 0.6)], v=BWV, stride=BW, fit=False),
     Seg(14.0, 14.4, 'idle', 'at', at=(CHARGE_FROM[0], CHARGE_FROM[1], heading_to(CHARGE_FROM, CHARGE_TO))),
-    Seg(14.4, 16.15, 'run', 'path', pts=[CHARGE_FROM, CHARGE_TO], v=BR, acc=0.8, dec=0.45, stride=BR),
+    Seg(14.4, 16.15, 'run', 'path', pts=[CHARGE_FROM, CHARGE_TO], v=BRV, acc=0.8, dec=0.45, stride=BR),
     Seg(16.15, 22.5, 'idle2', 'at', at=(CHARGE_TO[0], CHARGE_TO[1], heading_to(CHARGE_FROM, CHARGE_TO))),
     Seg(22.5, 24.0, 'lie', 'at', loop=False, rate=1.0, at=(CHARGE_TO[0], CHARGE_TO[1], heading_to(CHARGE_FROM, CHARGE_TO))),
     Seg(24.0, 30.9, 'lie', 'at', loop=False, rate=50, at=(SLEEP[0], SLEEP[1], 20.0)),   # asleep, curled
     Seg(30.9, 31.4, 'idle', 'at', at=(SLEEP[0], SLEEP[1], 20.0)),
-    Seg(31.4, T_ARRIVE, 'walk', 'path', pts=P_TO_STOP, v=BW, stride=BW),
+    Seg(31.4, T_ARRIVE, 'walk', 'path', pts=P_TO_STOP, v=BWV, stride=BW),
     Seg(T_ARRIVE, 60.0, 'idle3', 'at', at=(BEAR_STOP[0], BEAR_STOP[1], 0.0)),
     Seg(60.0, 63.9, 'walk', 'path', pts=P_CLOSER, v=1.1, stride=BW),
 ]
@@ -161,7 +162,7 @@ COMMON = [
 BEAR_A = [s for s in COMMON if s.t0 < 60.0] + [
     Seg(60.0, 61.75, 'walk', 'path', pts=P_CLOSER, v=1.1, stride=BW, fit=False),
     Seg(61.75, 70.0, 'run', 'path', pts=[A.path_point(P_CLOSER, A.travel_s(61.75, 60.0, 3.6, 1.1)[0])[0]] + P_CHASE[1:],
-        v=BR, acc=0.8, dec=0.5, stride=BR, fit=False),
+        v=BRV, acc=0.8, dec=0.5, stride=BR, fit=False),
 ]
 # branch B (you stand your ground), on its own clock tb = t - 2.3 (tb = 61.5 when the rewind ends at 63.8)
 TB = 2.3
@@ -170,10 +171,10 @@ BEAR_B = [s for s in COMMON if s.t0 < 60.0] + [
     Seg(63.87, 66.6, 'idle', 'at', at=(63.6, -32.0, 0.0)),                       # stops, ears back, unsure
     Seg(66.6, 66.75, 'idle2', 'at', at=(63.3, -32.0, 0.0)),                      # flinch back from the flare
     Seg(66.75, 67.3, 'walk', 'turn', at=(63.3, -32.0, 0.0), h1=160.0, rate=0.8),
-    Seg(67.3, 80.0, 'walk', 'path', pts=[(63.3, -32.0)] + P_LEAVE_B[1:], v=BW, stride=BW, fit=False),
+    Seg(67.3, 80.0, 'walk', 'path', pts=[(63.3, -32.0)] + P_LEAVE_B[1:], v=BWV, stride=BW, fit=False),
 ]
 BEAR_C = [
-    Seg(72.0, 74.9, 'walk', 'path', pts=P_TO_HOLE2, v=BW, stride=BW),
+    Seg(72.0, 74.9, 'walk', 'path', pts=P_TO_HOLE2, v=BWV, stride=BW),
     Seg(74.9, 99.0, 'lie', 'at', loop=False, rate=1.0, at=HB2),
 ]
 
@@ -262,6 +263,7 @@ def fox_state(t):
 
 # ================================================================== THE PEOPLE
 HC = R['human']['clips']; HWK = R['human']['speed']['walk']; HRN = R['human']['speed']['run']; HCR = R['human']['speed']['crawl']
+HWKV, HRNV = 1.35, 5.5        # travel speeds the story timing was written for
 DOOR = (CAMP[0] + 1.9, CAMP[1] + 0.3)
 STOVE_HOME = (CAMP[0] + 2.6, CAMP[1] + 0.3)
 SELFIE = (CAMP[0] + 2.5, CAMP[1] + 2.5)
@@ -286,7 +288,7 @@ ARJUN_A = [                                                    # up to the first
 ARJUN = [
     Seg(35.6, 36.2, 'crouch', 'at', at=(DOOR[0], DOOR[1], 0.0)),
     Seg(36.2, 36.5, 'idle', 'at', at=(DOOR[0], DOOR[1], 180.0)),
-    Seg(36.5, 37.2, 'walk', 'path', pts=[DOOR, (CAMP[0] - 0.4, CAMP[1] - 0.6)], v=HWK, stride=HWK, fit=False),
+    Seg(36.5, 37.2, 'walk', 'path', pts=[DOOR, (CAMP[0] - 0.4, CAMP[1] - 0.6)], v=HWKV, stride=HWK, fit=False),
     Seg(37.2, 38.0, 'crouch', 'at', at=(KITCHEN[0] + 0.7, KITCHEN[1], 180.0)),
     Seg(38.0, 38.8, 'crouch', 'at', at=(FOOD[0] + 0.75, FOOD[1], 180.0)),
     Seg(38.8, 40.0, 'idle', 'at', at=(CAMP[0] + 2.2, CAMP[1] + 1.2, -60.0)),
@@ -300,7 +302,7 @@ ARJUN = [
     Seg(58.95, 61.5, 'idle', 'at', at=(TRENCH_OUT[0], TRENCH_OUT[1], 180.0)),
 ]
 ARJUN_RUN = Seg(61.5, 70.0, 'run', 'path', pts=[TRENCH_OUT, (TRENCH_OUT[0] - 0.8, TRENCH_OUT[1] - 4.0), (TRENCH_OUT[0] - 2.5, TRENCH_OUT[1] - 14.0)],
-                v=HRN, acc=0.35, dec=0.3, stride=HRN, fit=False)
+                v=HRNV, acc=0.35, dec=0.3, stride=HRN, fit=False)
 ARJUN_B = [
     Seg(63.8, 72.0, 'idle', 'at', at=(TRENCH_OUT[0], TRENCH_OUT[1], 180.0)),
     Seg(72.0, 82.0, 'idle', 'at', at=(WATCHP['arjun'][0], WATCHP['arjun'][1], H_BEAR_FROM_WATCH)),

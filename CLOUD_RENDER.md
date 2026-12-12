@@ -15,3 +15,9 @@ Session K (K = 0..19): `bash render_chunk.sh K 20` → pushes branch frames-KK.
 
 ## Phase 3 — assemble session (1 session)
 `bash assemble.sh 20` → renders anything missing, post.py, mix.py, encode → out.mp4. Send out.mp4 to the user.
+
+## Memory (measured in phase 1, 4 CPU / 15 GB machine)
+One render.py process (Eevee on llvmpipe + Freestyle) peaks at ~11-12.7 GB at half size, so run ONE worker per
+~13 GB of RAM (render_chunk.sh / render_cloud.sh now cap the worker count by RAM). render.py leaves the sky stages
+out of ice shots and the ice world out of sky-stage shots (beyond clip_end anyway). Expect a few OOM kills; the
+retry loops resume where they stopped.

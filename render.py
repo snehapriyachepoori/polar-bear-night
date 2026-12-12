@@ -20,6 +20,39 @@ os.makedirs(out, exist_ok=True)
 sc = S.build()
 sc.render.resolution_percentage = int(100 * scale); sc.eevee.taa_render_samples = 16
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
+# The sky stages (x = 600) are beyond the camera's clip_end from the ice and vice versa. Leave out of each render
+# what the camera cannot see: on the ice no sky stage; on a stage the ice world and the other stages (60 m apart).
+# Freestyle keeps all rendered geometry in memory: with everything in, one frame needed more than 15 GB of RAM.
+from mathutils import Vector
+KINDS = ('MESH', 'CURVE', 'FONT', 'LIGHT', 'CURVES', 'POINTCLOUD', 'VOLUME')
+ALL = [o for o in bpy.data.objects if o.type in KINDS]
+HIDE0 = {o.name: o.hide_render for o in ALL}
+
+
+def _box(o):
+    ps = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return Vector([min(p[i] for p in ps) for i in range(3)]), Vector([max(p[i] for p in ps) for i in range(3)])
+
+
+FARBOX = {o.name: _box(o) for o in ALL if o.matrix_world.translation.x > 450}   # sky-stage objects are static
+
+
+def _dist(lo, hi, c):                                   # camera -> nearest point of a box
+    return (Vector([min(max(c[i], lo[i]), hi[i]) for i in range(3)]) - c).length
+
+
+def apply(shot, t):
+    for o in ALL: o.hide_render = HIDE0[o.name]          # anim.apply sets per-frame visibility from the built state
+    AN.apply(shot, t)
+    bpy.context.view_layer.update()                     # camera matrix_world must be current before the test
+    c = sc.camera.matrix_world.translation.copy()
+    for o in ALL:
+        if o.name in FARBOX:
+            if c.x < 450 or _dist(*FARBOX[o.name], c) > 40: o.hide_render = True
+        elif c.x > 450 and o.matrix_world.translation.x < 450 and o.type != 'LIGHT':
+            o.hide_render = True                        # camera on a sky stage: the ice world is 600 m away
+
+
 frames = range(a, b, st)
 if len(A) > 5: frames = [int(round(float(x) * FPS)) for x in A[5].split(',')]
 
@@ -35,7 +68,7 @@ for f in frames:
     for shot, wgt, t_shot in pl:
         p = os.path.join(out, f'{f:04d}_{shot}.png')
         if os.path.exists(p): continue
-        AN.apply(shot, t_shot)
+        apply(shot, t_shot)
         sc.render.filepath = p + '.tmp.png'
         bpy.ops.render.render(write_still=True); os.replace(p + '.tmp.png', p); n += 1   # never leave a half-written frame
         print(f'RENDERED {f} {shot} {time.time()-t0:.1f}s', flush=True)

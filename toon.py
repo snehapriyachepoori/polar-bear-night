@@ -57,6 +57,7 @@ def setup_render(res=(1080, 1920), fps=30, freestyle=True, line_px=1.6):
             ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True
             ls.linestyle.color = INK; ls.linestyle.thickness = line_px
             vl.freestyle_settings.crease_angle = math.radians(120)
+            fs.use_culling = True          # only geometry in view: without it one frame of the big ice set needs ~13 GB
             ni = bpy.data.collections.new('NOINK'); sc.collection.children.link(ni)        # fine detail (grass) gets no ink lines
             ls.select_by_collection = True; ls.collection = ni; ls.collection_negation = 'EXCLUSIVE'
         except Exception as e:

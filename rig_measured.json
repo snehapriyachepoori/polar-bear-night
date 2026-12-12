@@ -1,0 +1,147 @@
+{
+ "bear": {
+  "bones": {
+   "head": "Bip01_Head_032",
+   "neck": "Bip01_Neck1_031",
+   "jaw": "BN_Mouth_037",
+   "ear_l": "BN_Ear_L_036",
+   "ear_r": "BN_Ear_R_035",
+   "spine": "Bip01_Spine1_016",
+   "chest": "Bip01_Spine2_017",
+   "foot_l": "Bip01_L_Foot_012",
+   "foot_r": "Bip01_R_Foot_06",
+   "hand_l": "Bip01_L_Hand_028",
+   "hand_r": "Bip01_R_Hand_022"
+  },
+  "clips": [
+   "Attack",
+   "Attack2",
+   "Attack3",
+   "Die",
+   "Idle",
+   "Idle2",
+   "Idle3",
+   "Run",
+   "TPOSE",
+   "Walk"
+  ],
+  "height": 1.485,
+  "face_deg_measured": 0.0,
+  "speed": {
+   "walk": 0.665,
+   "run": 1.748
+  }
+ },
+ "seal": {
+  "bones": {
+   "head": "Bone.002_3",
+   "neck": "Bone.001_4",
+   "spine": "Bone_5",
+   "flipper_l": "Bone.010_8",
+   "flipper_r": "Bone.008_6"
+  },
+  "clips": [
+   "Idle",
+   "Shuffle",
+   "Swim"
+  ],
+  "height": 3.192,
+  "face_deg_measured": -90.0,
+  "speed": {}
+ },
+ "fox": {
+  "bones": {
+   "head": "head_panthArma",
+   "neck": "neck_panthArma",
+   "jaw": "jaw_panthArma",
+   "ear_l": "ear.L_panthArma",
+   "ear_r": "ear.R_panthArma",
+   "foot_l": "toes.L_panthArma",
+   "foot_r": "toes.R_panthArma",
+   "hand_l": "finngers.L_panthArma",
+   "hand_r": "fingers.R_panthArma"
+  },
+  "clips": [
+   "idle",
+   "jumpHor",
+   "jumpUp",
+   "run",
+   "sits",
+   "walkReg",
+   "walkStealthy"
+  ],
+  "height": 0.563,
+  "face_deg_measured": 0.2,
+  "speed": {
+   "sneak": 0.222,
+   "walk": 0.364,
+   "run": 0.793
+  }
+ },
+ "human": {
+  "bones": {
+   "head": "Head",
+   "spine": "spine_03",
+   "hand_r": "hand_r",
+   "hand_l": "hand_l",
+   "upperarm_r": "upperarm_r",
+   "upperarm_l": "upperarm_l",
+   "lowerarm_r": "lowerarm_r",
+   "lowerarm_l": "lowerarm_l",
+   "foot_l": "ball_l",
+   "foot_r": "ball_r"
+  },
+  "clips": [
+   "A_TPose",
+   "Crouch_Fwd_Loop",
+   "Crouch_Idle_Loop",
+   "Dance_Loop",
+   "Death01",
+   "Driving_Loop",
+   "Fixing_Kneeling",
+   "Hit_Chest",
+   "Hit_Head",
+   "Idle_Loop",
+   "Idle_Talking_Loop",
+   "Idle_Torch_Loop",
+   "Interact",
+   "Jog_Fwd_Loop",
+   "Jump_Land",
+   "Jump_Loop",
+   "Jump_Start",
+   "PickUp_Table",
+   "Pistol_Aim_Down",
+   "Pistol_Aim_Neutral",
+   "Pistol_Aim_Up",
+   "Pistol_Idle_Loop",
+   "Pistol_Reload",
+   "Pistol_Shoot",
+   "Punch_Cross",
+   "Punch_Jab",
+   "Push_Loop",
+   "Roll",
+   "Sitting_Enter",
+   "Sitting_Exit",
+   "Sitting_Idle_Loop",
+   "Sitting_Talking_Loop",
+   "Spell_Simple_Enter",
+   "Spell_Simple_Exit",
+   "Spell_Simple_Idle_Loop",
+   "Spell_Simple_Shoot",
+   "Sprint_Loop",
+   "Swim_Fwd_Loop",
+   "Swim_Idle_Loop",
+   "Sword_Attack",
+   "Sword_Idle",
+   "Walk_Formal_Loop",
+   "Walk_Loop"
+  ],
+  "height": 1.829,
+  "face_deg_measured": -90.0,
+  "speed": {
+   "walk": 0.893,
+   "run": 6.939,
+   "crawl": 0.884
+  }
+ }
+}

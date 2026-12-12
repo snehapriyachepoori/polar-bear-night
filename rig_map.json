@@ -23,8 +23,8 @@
    "lie": "Die"
   },
   "speed": {
-   "walk": 1.3,
-   "run": 10.0
+   "walk": 0.85,
+   "run": 3.0
   },
   "bones": {
    "head": [
@@ -75,22 +75,23 @@
   "face": {
    "r": 0.17,
    "offset": [
-    0.12,
+    0.0,
     0,
-    0.04
+    0.09
    ],
    "brow": [
     0.55,
     0.5,
     0.45
-   ]
+   ],
+   "pitch": 25
   }
  },
  "seal": {
   "file": "assets/seal.glb",
   "credit": "Seal by rkuhlf (Sketchfab, CC-BY 4.0)",
   "height": 0.45,
-  "face_deg": 0,
+  "face_deg": 90,
   "clips": {
    "idle": "Idle",
    "shuffle": "Shuffle",
@@ -102,10 +103,19 @@
   },
   "bones": {
    "head": [
-    "head",
-    "Head",
-    "Bone.010_8",
-    "Bone.009_9"
+    "Bone.002_3"
+   ],
+   "neck": [
+    "Bone.001_4"
+   ],
+   "spine": [
+    "Bone_5"
+   ],
+   "flipper_l": [
+    "Bone.010_8"
+   ],
+   "flipper_r": [
+    "Bone.008_6"
    ]
   },
   "flat": [
@@ -116,15 +126,16 @@
   "face": {
    "r": 0.08,
    "offset": [
-    0.04,
+    0.0,
     0,
-    0.02
+    -0.012
    ],
    "brow": [
     0.2,
     0.2,
     0.25
-   ]
+   ],
+   "pitch": 10
   }
  },
  "fox": {
@@ -141,9 +152,9 @@
    "jump": "jumpHor"
   },
   "speed": {
-   "sneak": 0.5,
-   "walk": 1.0,
-   "run": 5.0
+   "sneak": 0.3,
+   "walk": 0.42,
+   "run": 1.0
   },
   "bones": {
    "head": [
@@ -184,22 +195,23 @@
   "face": {
    "r": 0.06,
    "offset": [
-    0.03,
+    0.0,
     0,
-    0.01
+    -0.008
    ],
    "brow": [
     0.5,
     0.5,
     0.55
-   ]
+   ],
+   "pitch": 30
   }
  },
  "human": {
   "file": "assets/human.glb",
   "credit": "Quaternius Universal Animation Library + base character (CC0)",
   "height": 1.75,
-  "face_deg": 0,
+  "face_deg": 90,
   "recolor_parka": true,
   "skin": [
    0.96,
@@ -215,9 +227,9 @@
    "crouch": "Crouch_Idle_Loop"
   },
   "speed": {
-   "walk": 1.35,
-   "run": 5.5,
-   "crawl": 1.0
+   "walk": 1.15,
+   "run": 7.0,
+   "crawl": 0.85
   },
   "bones": {
    "head": [
@@ -563,5 +575,6 @@
   },
   "note": "UAL1_Standard.glb (no root motion). No crawl clip in Standard: tunnel uses Crouch_Fwd_Loop."
  },
- "_face_note": "flat = our toon colour for the whole model (photo textures removed). face.r / offset (m, forward/left/up from the head bone centre) are first guesses: check on the cloud test stills."
+ "_face_note": "flat = our toon colour for the whole model (photo textures removed). face.r = face size; offset (m, forward/left/up from the head bone centre) places the face frame; pitch (deg) tilts it up to follow a sloped forehead; arctic.face_rig then snaps eyes/brows/blush/mouth onto the head surface in rest pose (offset[0] is overridden by the snap). face_deg measured: bear/fox face +X (0); human and seal face -Y in the glb (90).",
+ "_speed_note": "speed = measured stride speed of each clip at film size (m/s a planted foot slides back), from inspect_assets.py cross-checked with the median stance-foot speed of all feet (2026-12 cloud check). anim.py keeps its own travel speeds (BWV/BRV/HWKV/HRNV) so story timing is unchanged; the clip plays faster/slower to match. Seal shuffle/swim: no feet, still guesses."
 }

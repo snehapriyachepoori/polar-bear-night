@@ -338,8 +338,7 @@ def flatten(root, col, keep=()):
     """OUR LOOK on a ready-made model: every material (photo textures too) becomes one flat toon colour.
     col = sRGB, or {material-name-substring: sRGB, '*': default}. keep = material substrings left alone."""
     cols = col if isinstance(col, dict) else {'*': col}
-    obs = [o for o in bpy.data.objects if o.type == 'MESH' and (o.parent and (o.parent == root or o.parent.parent == root or
-           (o.parent.parent and o.parent.parent.parent == root)))]
+    obs = [o for o in root.children_recursive if o.type == 'MESH']   # glTF/Sketchfab meshes sit 4-6 levels deep
     for o in obs:
         for i, sl in enumerate(o.material_slots):
             n = (sl.material.name if sl.material else '').lower()
@@ -349,7 +348,7 @@ def flatten(root, col, keep=()):
 
 
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
-             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10)):
+             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None):
     """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
     A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
     Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
@@ -362,6 +361,8 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     h0 = arm.matrix_world @ hb.head_local; h1 = arm.matrix_world @ hb.tail_local
     if radius is None: radius = max(0.08, (h1 - h0).length * 0.55)
     fw = Vector(forward).normalized(); upv = Vector(up).normalized(); side = upv.cross(fw).normalized()
+    if pitch:                                           # tilt the face plane up to follow a sloped forehead (animals)
+        q = Matrix.Rotation(-math.radians(pitch), 3, side); fw = (q @ fw).normalized(); upv = (q @ upv).normalized()
     c = (h0 + h1) / 2 + fw * offset[0] + side * offset[1] + upv * offset[2]   # animals: eyes sit ahead of the head bone
     fr = empty(name + '_face')
     fr.matrix_world = Matrix((
@@ -387,10 +388,39 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     P['sweat'] = sphere(f'{name}_sweat', r * 0.07, (r * 0.7, r * 0.72, r * 0.45), sweat_m, fr, (1, 1, 1.5), 10)
     for mname in (MOUTHS if mouths else ()):         # animals keep their own jaw
         P['m_' + mname] = _mouth_mesh(f'{name}_m_{mname}', mname, r, mouth_m, fr, (r * 0.93, 0, -r * 0.40))
+    if body is not None: _snap_face(F, body, mw)
     for o in P.values(): o.visible_shadow = False
     T.noink(P['pale'], P['blushL'], P['blushR'], P['hlL'], P['hlR'])
     arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
     return F
+
+
+def _snap_face(F, body, mw):
+    """Rest pose: slide every face part along the face's forward axis onto the body surface, so eyes, brows,
+    blush and mouth sit ON the head of any model (not buried inside it, not floating in front of it)."""
+    from mathutils.bvhtree import BVHTree
+    me = body.data                                     # rest shape = the bind pose (no depsgraph: evaluating it here
+    vs = [body.matrix_world @ v.co for v in me.vertices]   # during build kept ~5 GB alive into every render)
+    tree = BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in me.polygons])
+    P = F['parts']; r = F['r']; R3 = mw.to_3x3(); fw = (R3 @ Vector((1, 0, 0))).normalized()
+    def surf(y, z):                                    # forward coordinate of the head surface at (y, z) in face space
+        o = mw @ Vector((12 * r, y, z)); hit = tree.ray_cast(o, -fw, 24 * r)
+        return (mw.inverted() @ hit[0]).x if hit[0] is not None else None
+    for tag in 'LR':
+        e0 = P['eye' + tag].location; xs = surf(e0.y, e0.z)
+        if xs is not None:                             # eyeball centre 0.05 r under the surface: a full dome shows
+            d = xs - 0.05 * r - e0.x
+            for k in ('eye', 'pup', 'hl', 'lid'): P[k + tag].location.x += d
+        for k, m in (('brow', 0.06), ('blush', 0.03)):
+            o = P[k + tag]; xs = surf(o.location.y, o.location.z)
+            if xs is not None: o.location.x = xs + m * r
+    for k, o in P.items():
+        if k.startswith('m_'):
+            xs = surf(0.0, o.location.z)
+            if xs is not None: o.location.x = xs + 0.03 * r
+    o = P['sweat']; xs = surf(o.location.y, o.location.z)
+    if xs is not None: o.location.x = xs + 0.05 * r
+    bpy.context.view_layer.update()
 
 
 def _mouth_mesh(name, shape, r, m, parent, loc):

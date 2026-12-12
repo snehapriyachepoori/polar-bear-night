@@ -9,6 +9,8 @@ PY=${PY:-/opt/bvenv/bin/python}
 KK=$(printf %02d "$K")
 N=$($PY -c "import json; s=json.load(open('shots.json')); print(int(round(s[-1][2]*30)))")
 CORES=$(nproc); W=$(( CORES / 2 )); [ "$W" -lt 1 ] && W=1
+MEMG=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo); WM=$(( MEMG / 13 ))   # one Eevee+Freestyle process peaks ~12.5 GB
+[ "$WM" -lt 1 ] && WM=1; [ "$W" -gt "$WM" ] && W=$WM
 mkdir -p frames logs
 echo "chunk $K/$T start $(date) cores=$CORES local_workers=$W" >> render_status_$KK.txt
 # inside this session: W processes, worker j takes chunk frames number j, j+W, ...

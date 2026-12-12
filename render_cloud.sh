@@ -21,6 +21,8 @@ if [ "${1:-}" = "check" ]; then
 fi
 
 W=${1:-2}; SC=${2:-1.0}
+MEMG=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo); WM=$(( MEMG / 13 )); [ "$WM" -lt 1 ] && WM=1
+[ "$W" -gt "$WM" ] && { echo "only $MEMG GB RAM: $WM worker(s) (each peaks ~12.5 GB)"; W=$WM; }
 N=$($PYPOST -c "
 try:
     import cut; assert cut.CUTS; print(cut.n_frames())

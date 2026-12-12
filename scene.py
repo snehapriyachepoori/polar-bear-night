@@ -65,7 +65,8 @@ def build():
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
-                                    mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))))
+                                    mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))),
+                                    pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None)
         return root
     bear = animal('bear', 'bear', HOLE1)
     seal = animal('seal', 'seal', (-4, 0))
@@ -78,7 +79,7 @@ def build():
         humans[nm] = root; root['face_deg'] = h.get('face_deg', 0)
         A.flatten(root, PARKA[nm])                       # parka colour; the cartoon face + skin come from face_rig
         O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0),
-                                  skin=tuple(h.get('skin', (0.96, 0.78, 0.62))))
+                                  skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm))
         hat = A.sphere(nm + '_beanie', 0.13, (0, 0, 0), T.toon(nm + '_beanie_m', (0.98, 0.82, 0.2) if nm == 'arjun' else (0.95, 0.95, 0.95)), seg=16, scale=(1, 1, 0.75))
         _attach(A, hat, root, h['bones']['head'], (0, 0.12, 0))
         bag = A.box(nm + '_pack', (0.22, 0.32, 0.4), (0, 0, 0), T.toon(nm + '_pack_m', (0.98, 0.78, 0.18)))

@@ -1,0 +1,91 @@
+======================================================================
+bear /home/user/polar-bear-night/assets/polar_bear.glb
+  bones 42 : _rootJoint, Hips_01, Bip01_Pelvis_02, BN_Tail_01_03, Bip01_Spine_04, Bip01_R_Thigh_00, Bip01_R_Calf_05, Bip01_R_Foot_06, BN_Toe_R_07, Bip01_R_Toe0_08, Bip01_R_Toe0Nub_09, Bip01_L_Thigh_010, Bip01_L_Calf_011, Bip01_L_Foot_012, BN_Toe_L_013, Bip01_L_Toe0_014, Bip01_L_Toe0Nub_015, Bip01_Spine1_016, Bip01_Spine2_017, Bip01_Neck_018, Bip01_R_Clavicle_019, Bip01_R_UpperArm_020, Bip01_R_Forearm_021, Bip01_R_Hand_022, Bip01_R_Finger0_023, Bip01_R_Finger0Nub_024, Bip01_L_Clavicle_025, Bip01_L_UpperArm_026, Bip01_L_Forearm_027, Bip01_L_Hand_028, Bip01_L_Finger0_029, Bip01_L_Finger0Nub_030, Bip01_Neck1_031, Bip01_Head_032, BN_Eye_L_033, BN_Eye_R_034, BN_Ear_R_035, BN_Ear_L_036, BN_Mouth_037, BN_Tongue_01_038, BN_Tongue_02_039, Bip01_HeadNub_040
+  clips: Attack(2.64s), Attack2(2.37s), Attack3(3.97s), Die(2.93s), Idle(2.08s), Idle2(4.80s), Idle3(8.00s), Run(0.96s), TPOSE(0.00s), Walk(1.84s)
+  bone head       -> Bip01_Head_032
+  bone neck       -> Bip01_Neck1_031
+  bone jaw        -> BN_Mouth_037
+  bone ear_l      -> BN_Ear_L_036
+  bone ear_r      -> BN_Ear_R_035
+  bone spine      -> Bip01_Spine1_016
+  bone chest      -> Bip01_Spine2_017
+  bone foot_l     -> Bip01_L_Foot_012
+  bone foot_r     -> Bip01_R_Foot_06
+  bone hand_l     -> Bip01_L_Hand_028
+  bone hand_r     -> Bip01_R_Hand_022
+  clip idle       -> Idle OK
+  clip idle2      -> Idle2 OK
+  clip idle3      -> Idle3 OK
+  clip walk       -> Walk OK
+  clip run        -> Run OK
+  clip attack     -> Attack OK
+  clip attack2    -> Attack2 OK
+  clip eat        -> Attack3 OK
+  clip lie        -> Die OK
+  rest height 1.485 m (rig_map wants 1.45)
+  model faces 0.0 deg (rig_map face_deg should be -0, now 0)
+  stride walk     0.665 m/s at film size (rig_map has 1.3)
+  stride run      1.748 m/s at film size (rig_map has 10.0)
+======================================================================
+seal /home/user/polar-bear-night/assets/seal.glb
+  bones 12 : GLTF_created_0_rootJoint, Bone_5, Bone.001_4, Bone.002_3, Bone.007_7, Bone.008_6, Bone.009_9, Bone.010_8, Bone.003_13, Bone.004_12, Bone.005_10, Bone.006_11
+  clips: Idle(2.67s), Shuffle(0.73s), Swim(1.33s)
+  bone head       -> Bone.002_3
+  bone neck       -> Bone.001_4
+  bone spine      -> Bone_5
+  bone flipper_l  -> Bone.010_8
+  bone flipper_r  -> Bone.008_6
+  clip idle       -> Idle OK
+  clip shuffle    -> Shuffle OK
+  clip swim       -> Swim OK
+  rest height 3.192 m (rig_map wants 0.45)
+  model faces -90.0 deg (rig_map face_deg should be 90, now 0)
+======================================================================
+fox /home/user/polar-bear-night/assets/arctic_fox.glb
+  bones 37 : panthArma_rootJoint, SUPERROOT_panthArma, ROOT_panthArma, back_panthArma, chest_panthArma, neck_panthArma, ear.R_panthArma, ear.L_panthArma, shoulder.L_panthArma, arm.L_panthArma, shoulder.R_panthArma, arm.R_panthArma, tail1_panthArma, tail2_panthArma, tail3_panthArma, tail4_panthArma, tail5_panthArma, hip.L_panthArma, knee.L_panthArma, foot.L_panthArma, toes.L_panthArma, hip.R_panthArma, knee.R_panthArma, foot.R_panthArma, toes.R_panthArma, head_panthArma, jaw_panthArma, finngers.L_panthArma, fingers.R_panthArma, TAIL6_panthArma, legSOLVER.L_panthArma, legSOLVER.R_panthArma, tailSOLVERmid_panthArma, ledGOAL.R_panthArma, ledGOAL.L_panthArma, armGOAL.L_panthArma, armGOAL.R_panthArma
+  clips: idle(1.33s), jumpHor(1.60s), jumpUp(1.17s), run(0.70s), sits(3.00s), walkReg(0.83s), walkStealthy(1.40s)
+  bone head       -> head_panthArma
+  bone neck       -> neck_panthArma
+  bone jaw        -> jaw_panthArma
+  bone ear_l      -> ear.L_panthArma
+  bone ear_r      -> ear.R_panthArma
+  bone foot_l     -> toes.L_panthArma
+  bone foot_r     -> toes.R_panthArma
+  bone hand_l     -> finngers.L_panthArma
+  bone hand_r     -> fingers.R_panthArma
+  clip idle       -> idle OK
+  clip sneak      -> walkStealthy OK
+  clip walk       -> walkReg OK
+  clip run        -> run OK
+  clip sit        -> sits OK
+  clip jump       -> jumpHor OK
+  rest height 0.563 m (rig_map wants 0.42)
+  model faces 0.2 deg (rig_map face_deg should be -0, now 0)
+  stride sneak    0.222 m/s at film size (rig_map has 0.5)
+  stride walk     0.364 m/s at film size (rig_map has 1.0)
+  stride run      0.793 m/s at film size (rig_map has 5.0)
+======================================================================
+human /home/user/polar-bear-night/assets/human.glb
+  bones 65 : root, pelvis, spine_01, spine_02, spine_03, neck_01, Head, clavicle_l, upperarm_l, lowerarm_l, hand_l, index_01_l, index_02_l, index_03_l, index_04_leaf_l, middle_01_l, middle_02_l, middle_03_l, middle_04_leaf_l, pinky_01_l, pinky_02_l, pinky_03_l, pinky_04_leaf_l, ring_01_l, ring_02_l, ring_03_l, ring_04_leaf_l, thumb_01_l, thumb_02_l, thumb_03_l, thumb_04_leaf_l, clavicle_r, upperarm_r, lowerarm_r, hand_r, index_01_r, index_02_r, index_03_r, index_04_leaf_r, middle_01_r, middle_02_r, middle_03_r, middle_04_leaf_r, pinky_01_r, pinky_02_r, pinky_03_r, pinky_04_leaf_r, ring_01_r, ring_02_r, ring_03_r, ring_04_leaf_r, thumb_01_r, thumb_02_r, thumb_03_r, thumb_04_leaf_r, thigh_l, calf_l, foot_l, ball_l, ball_leaf_l, thigh_r, calf_r, foot_r, ball_r, ball_leaf_r
+  clips: A_TPose(2.00s), Crouch_Fwd_Loop(1.60s), Crouch_Idle_Loop(2.35s), Dance_Loop(0.80s), Death01(1.92s), Driving_Loop(1.33s), Fixing_Kneeling(4.16s), Hit_Chest(0.27s), Hit_Head(0.35s), Idle_Loop(2.00s), Idle_Talking_Loop(2.35s), Idle_Torch_Loop(1.01s), Interact(1.60s), Jog_Fwd_Loop(0.75s), Jump_Land(1.01s), Jump_Loop(2.00s), Jump_Start(1.07s), PickUp_Table(0.67s), Pistol_Aim_Down(0.13s), Pistol_Aim_Neutral(0.13s), Pistol_Aim_Up(0.13s), Pistol_Idle_Loop(1.33s), Pistol_Reload(1.33s), Pistol_Shoot(0.51s), Punch_Cross(0.80s), Punch_Jab(0.69s), Push_Loop(2.13s), Roll(1.17s), Sitting_Enter(1.04s), Sitting_Exit(0.83s), Sitting_Idle_Loop(1.33s), Sitting_Talking_Loop(2.35s), Spell_Simple_Enter(0.43s), Spell_Simple_Exit(0.35s), Spell_Simple_Idle_Loop(1.68s), Spell_Simple_Shoot(0.40s), Sprint_Loop(0.53s), Swim_Fwd_Loop(1.07s), Swim_Idle_Loop(2.67s), Sword_Attack(1.23s), Sword_Idle(1.33s), Walk_Formal_Loop(1.07s), Walk_Loop(1.07s)
+  bone head       -> Head
+  bone spine      -> spine_03
+  bone hand_r     -> hand_r
+  bone hand_l     -> hand_l
+  bone upperarm_r -> upperarm_r
+  bone upperarm_l -> upperarm_l
+  bone lowerarm_r -> lowerarm_r
+  bone lowerarm_l -> lowerarm_l
+  bone foot_l     -> ball_l
+  bone foot_r     -> ball_r
+  clip idle       -> Idle_Loop OK
+  clip walk       -> Walk_Loop OK
+  clip run        -> Sprint_Loop OK
+  clip crawl      -> Crouch_Fwd_Loop OK
+  clip sit        -> Sitting_Idle_Loop OK
+  clip crouch     -> Crouch_Idle_Loop OK
+  rest height 1.829 m (rig_map wants 1.75)
+  model faces -90.0 deg (rig_map face_deg should be 90, now 0)
+  stride walk     0.893 m/s at film size (rig_map has 1.35)
+  stride run      6.939 m/s at film size (rig_map has 5.5)
+  stride crawl    0.884 m/s at film size (rig_map has 1.0)
