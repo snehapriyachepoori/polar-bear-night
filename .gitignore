@@ -6,3 +6,4 @@ logs/
 __pycache__/
 *.mp4
 render_status*.txt
+shots_full.json
