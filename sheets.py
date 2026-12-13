@@ -31,9 +31,16 @@ def shoot(path, loc, tgt, lens=50, res=(200, 200)):
 HEADS = [('bear', 's33', 88.0), ('fox', 's07', 13.2), ('seal', 's07', 13.2), ('arjun', 's27', 65.8), ('meera', 's27', 65.8), ('sam', 's27', 65.8)]
 EX = list(A.EXPR); TS = 160
 rows = []
+SAVED = {o.name: o.hide_render for o in bpy.data.objects}
+def keep_near(c, R=10.0):                               # only what is near the head is synced: ~10x faster tiles
+    for o in bpy.data.objects:
+        if o.type in ('MESH', 'CURVE', 'LIGHT') and o.type != 'LIGHT' and (o.matrix_world.translation - c).length > R:
+            o.hide_render = True
 for nm, shot, t in HEADS:
+    for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
     AN.apply(shot, t); hide_far(); bpy.context.view_layer.update()
     F = O['F_' + nm]; c = F['root'].matrix_world.translation.copy(); r = F['r']
+    keep_near(c); print('HEAD', nm, flush=True)
     if 'nose' in F['parts']:
         f = F['parts']['nose'].matrix_world.translation - c
     else:
@@ -54,6 +61,7 @@ for i, (lab, tiles) in enumerate(rows):
     for j, im in enumerate(tiles): sheet.paste(im, (110 + j * TS, 24 + i * TS))
 sheet.save(os.path.join(OUT, 'face_sheet.jpg'), quality=88); print('FACES done', flush=True)
 
+for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
 # ------------------------------------------------------------------ props
 AN.apply('s30', 78.5)
 PROPS = [('tent', O['tent']), ('stove + pot', O['stove']), ('cooler', O['foodbox']), ('sled', bpy.data.objects['sled0']),
