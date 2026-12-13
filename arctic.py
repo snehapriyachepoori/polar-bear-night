@@ -26,7 +26,7 @@ import math, random
 
 try:
     import bpy, bmesh
-    from mathutils import Vector, Euler, Matrix
+    from mathutils import Vector, Euler, Matrix, Quaternion
 except ImportError:                       # maths below can be tested without Blender
     bpy = bmesh = None
     Vector = Euler = Matrix = None
@@ -254,6 +254,24 @@ def bone_world(root, names):
     return arm.matrix_world @ pb.head
 
 
+def aim_head(root, names, F, target, k=1.0):
+    """Turn a head bone (world space, about its own joint) so the face frame F looks at `target` and stands upright
+    (face up = world up). k blends 0..1. For a lying / curled animal this lifts and turns the head toward the camera."""
+    if k <= 0: return
+    arm, pb = find_bone(root, names)
+    if not pb: return
+    bpy.context.view_layer.update()
+    fm = F['root'].matrix_world; fw = fm.col[0].xyz.normalized(); up = fm.col[2].xyz.normalized()
+    d = (Vector(target) - fm.translation).normalized(); z = Vector((0, 0, 1))
+    z = (z - d * z.dot(d)).normalized(); y = z.cross(d)
+    Tm = Matrix((d, y, z)).transposed(); Cm = Matrix((fw, up.cross(fw), up)).transposed()
+    q = (Tm @ Cm.transposed()).to_quaternion(); q = Quaternion().slerp(q, min(1.0, k))
+    A3 = arm.matrix_world.to_3x3().normalized(); Ra = (A3.inverted() @ q.to_matrix() @ A3).to_4x4()
+    M = pb.matrix.copy(); h = M.translation.copy()
+    pb.matrix = Matrix.Translation(h) @ Ra @ Matrix.Translation(-h) @ M
+    bpy.context.view_layer.update()
+
+
 def bone_rot(root, names, rot_deg):
     """Add a rotation (degrees, bone-local XYZ) on top of the clip pose for this frame (call after N.play)."""
     arm, pb = find_bone(root, names)
@@ -390,7 +408,7 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
             if vp[i] != 'skin' or not v.groups: continue
             if not gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head'): continue
             p = body.matrix_world @ v.co
-            if p.z > hm.z + 0.058 or p.x < hm.x + 0.01: vp[i] = 'hood'
+            if p.z > hm.z + 0.072 or p.x < hm.x + 0.01: vp[i] = 'hood'
     cols = dict(parka=parka, skin=skin, mitten=mitten, mitten_r=mitten, trousers=trousers, boots=boots,
                 hood=tuple(x * 0.9 for x in parka))
     order = list(cols); me.materials.clear()
@@ -400,13 +418,14 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
         ps = [vp[i] for i in poly.vertices]; poly.material_index = order.index(max(set(ps), key=ps.count))
     vg = body.vertex_groups.new(name='puffy')
     for i, k in enumerate(vp):
-        w = 1.0 if k == 'parka' else 0.45 if k == 'trousers' else 0.0
+        w = 1.0 if k == 'trousers' else 0.0             # the parka is a separate puffy SHELL now (parka_shell)
         if w: vg.add([i], w, 'REPLACE')
     d = body.modifiers.new('puffy', 'DISPLACE'); d.strength = puff; d.mid_level = 0.0; d.vertex_group = 'puffy'
     ia = next((i for i, m in enumerate(body.modifiers) if m.type == 'ARMATURE'), -1)   # right after the armature: after the
     body.modifiers.move(len(body.modifiers) - 1, ia + 1)        # subsurf it dragged all 65 bone groups along (+1.4 GB a person)
     # head centre + radius from the skin vertices in rest pose
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    parka_shell(root, body, arm, vp, gname, parka)
     hv = [body.matrix_world @ v.co for v, k in zip(me.vertices, vp) if k in ('skin', 'hood') and gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head')]
     c = sum(hv, Vector()) / max(1, len(hv)); r = max(0.06, max((Vector((p.x - c.x, p.y - c.y, 0)).length for p in hv), default=0.1))
     fw = Vector((1, 0, 0)); side = Vector((0, 1, 0)); up = Vector((0, 0, 1))
@@ -424,8 +443,58 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
     return c, r
 
 
+def parka_shell(root, body, arm, vp, gname, parka, puff=0.07):
+    """A separate rounded parka over the mannequin (the painted body read as a red muscle suit): the torso + arm
+    faces copied, smoothed (no pecs, abs or arm muscles left) and pushed out ~7 cm (arms ~4 cm), 3 dark quilt
+    seams round the torso, and a flared hem skirt on the pelvis down to mid-thigh (no hip / crotch outline)."""
+    AW = arm.matrix_world; B = {b.name.lower(): b for b in arm.data.bones}
+    def bp(n, tail=False):
+        b = B.get(n); return (AW @ (b.tail_local if tail else b.head_local)) if b else None
+    hip, knee, pel, sho = bp('thigh_l'), bp('calf_l'), bp('pelvis'), bp('upperarm_l')
+    sh = body.copy(); sh.data = body.data.copy(); sh.name = root.name + '_parka'
+    for c in body.users_collection: c.objects.link(sh)
+    sm = sh.data; keep = {i for i, k in enumerate(vp) if k == 'parka'}
+    bm = bmesh.new(); bm.from_mesh(sm); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context='VERTS'); bm.to_mesh(sm); bm.free()
+    gn = {g.index: g.name.lower() for g in sh.vertex_groups}
+    vg = sh.vertex_groups.get('puffy') or sh.vertex_groups.new(name='puffy')
+    for v in sm.vertices:
+        n = gn.get(max(v.groups, key=lambda x: x.weight).group, '') if v.groups else ''
+        vg.add([v.index], 0.55 if n.startswith(('upperarm', 'lowerarm')) else 1.0, 'REPLACE')
+    for m in list(sh.modifiers):
+        if m.type != 'ARMATURE': sh.modifiers.remove(m)
+    sh.modifiers.new('weld', 'WELD')
+    sm_ = sh.modifiers.new('smooth', 'SMOOTH'); sm_.factor = 1.0; sm_.iterations = 14
+    d = sh.modifiers.new('puffy', 'DISPLACE'); d.strength = puff; d.mid_level = 0.0; d.vertex_group = 'puffy'
+    pm = T.toon(f'{root.name}_parka', parka); seam = T.toon(f'{root.name}_seam', tuple(x * 0.55 for x in parka))
+    sm.materials.clear(); sm.materials.append(pm); sm.materials.append(seam)
+    W = [sh.matrix_world @ v.co for v in sm.vertices]
+    cy = pel.y if pel else 0.0
+    hs = [sho.z - f * (sho.z - pel.z) for f in (0.32, 0.6, 0.86)] if (sho and pel) else []
+    for poly in sm.polygons:
+        zs = [W[i].z for i in poly.vertices]; ys = sum(W[i].y for i in poly.vertices) / len(poly.vertices)
+        poly.material_index = 1 if abs(ys - cy) < 0.15 and any(min(zs) <= h <= max(zs) for h in hs) else 0
+    for p_ in sm.polygons: p_.use_smooth = True
+    T.ink(sh, 0.006); T.noink(sh)                     # hull outline only: Freestyle on the shell cost GBs per frame
+    if not (hip and knee and pel): return sh
+    hem = hip.z - 0.5 * (hip.z - knee.z); top = pel.z + 0.16        # tucked up under the jacket's waist
+    band = [body.matrix_world @ v.co for v, k in zip(body.data.vertices, vp) if k in ('parka', 'trousers')]
+    band = [p for p in band if hem <= p.z <= top]
+    hw = max((abs(p.y - pel.y) for p in band), default=0.17) + puff * 1.1
+    hd = max((abs(p.x - pel.x) for p in band), default=0.12) + puff * 1.1
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=28, radius1=hw * 1.1, radius2=hw * 0.97, depth=top - hem)
+    sk = mesh(root.name + '_hem', bm, pm, None, (pel.x, pel.y, (top + hem) / 2)); sk.scale = (hd / hw, 1, 1)
+    for f in sk.data.polygons: f.use_smooth = True
+    bpy.context.view_layer.update(); mw = sk.matrix_world.copy()
+    sk.parent = arm; sk.parent_type = 'BONE'; sk.parent_bone = B['pelvis'].name
+    bpy.context.view_layer.update(); sk.matrix_world = mw
+    T.ink(sk, 0.006); T.noink(sk)
+    return sh
+
+
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
-             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None, inset=0.05, eye_depth=0.55):
+             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None, inset=0.05, eye_depth=0.55,
+             side_eyes=0.0):
     """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
     A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
     Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
@@ -465,7 +534,10 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     P['sweat'] = sphere(f'{name}_sweat', r * 0.07, (r * 0.7, r * 0.72, r * 0.45), sweat_m, fr, (1, 1, 1.5), 10)
     for mname in (MOUTHS if mouths else ()):         # animals keep their own jaw
         P['m_' + mname] = _mouth_mesh(f'{name}_m_{mname}', mname, r, mouth_m, fr, (r * 0.93, 0, -r * 0.40))
-    F['inset'] = inset
+    if not mouths:                                      # animals: nose-wrinkle strokes on the snout bridge (shown by anim)
+        for i in range(3):
+            P[f'wrk{i}'] = box(f'{name}_wrk{i}', (r * 0.05, r * 0.42, r * 0.045), (r * (1.15 + 0.2 * i), 0, r * 0.3), brow_m, fr)
+    F['inset'] = inset; F['side'] = side_eyes        # animals: eyes on the SIDES of the head (seen in profile and 3/4)
     for tag in 'LR': P['eye' + tag].scale.x = eye_depth          # animals: flatter eyes that stay inside the silhouette
     if body is not None: _snap_face(F, body, mw)
     for o in P.values(): o.visible_shadow = False
@@ -485,7 +557,28 @@ def _snap_face(F, body, mw):
     def surf(y, z):                                    # forward coordinate of the head surface at (y, z) in face space
         o = mw @ Vector((12 * r, y, z)); hit = tree.ray_cast(o, -fw, 24 * r)
         return (mw.inverted() @ hit[0]).x if hit[0] is not None else None
-    for tag in 'LR':
+    a = math.radians(F.get('side', 0.0))
+    if a:                                              # side eyes: ray in from the side-front direction d (face space)
+        Mi = mw.inverted()
+        for tag, sg in (('L', 1), ('R', -1)):
+            d = Vector((math.cos(a), sg * math.sin(a), 0.0)); z = P['eye' + tag].location.z
+            org = mw @ (Vector((0, 0, z)) + d * 12 * r); dw = (R3 @ -d).normalized()
+            hit = tree.ray_cast(org, dw, 24 * r)
+            if hit[0] is None: continue
+            hp = Mi @ hit[0]
+            c = hp - d * F.get('inset', 0.05) * r
+            for k in ('eye', 'lid'):
+                P[k + tag].location = c; P[k + tag].rotation_euler = (0, 0, sg * a)
+            front = c + d * r * 0.30 * P['eye' + tag].scale.x
+            P['pup' + tag].location = front - d * 0.03 * r; P['pup' + tag].rotation_euler = (0, 0, sg * a)
+            P['hl' + tag].location = front + d * 0.005 * r + Vector((0, 0, 0.07 * r)); P['hl' + tag].rotation_euler = (0, 0, sg * a)
+            b = P['brow' + tag]; b.location = hp + d * 0.05 * r + Vector((0, 0, 0.36 * r)); b.rotation_euler = (0, 0, sg * a)
+    for i in range(3):                                 # wrinkle strokes ON the top of the snout (ray straight down)
+        o = P.get(f'wrk{i}')
+        if o is None: continue
+        org = mw @ Vector((o.location.x, 0, 8 * r)); hit = tree.ray_cast(org, (R3 @ Vector((0, 0, -1))).normalized(), 16 * r)
+        if hit[0] is not None: o.location = mw.inverted() @ hit[0] + Vector((0, 0, 0.02 * r))
+    for tag in ('LR' if not a else ''):
         e0 = P['eye' + tag].location; xs = surf(e0.y, e0.z)
         if xs is not None:                             # eyeball centre `inset` r under the surface: a dome shows
             d = xs - F.get('inset', 0.05) * r - e0.x
@@ -555,6 +648,9 @@ def face(F, t, keys, seed=0, talk=None):
         P['blush' + tag].hide_render = e['blush'] < 0.15
         P['blush' + tag].delta_scale = (max(e['blush'], 1e-3),) * 3
     P['pale'].hide_render = True                     # the see-through 'pale' sphere read as a glass bubble: never shown
+    for k, o in P.items():
+        if k.startswith('wrk'):                         # nose wrinkle strokes: anim sets F['wrinkle'] = 0..1
+            w = F.get('wrinkle', 0.0); o.hide_render = w < 0.05; o.scale = (1, max(w, 1e-3), 1)
     P['sweat'].hide_render = e['sweat'] < 0.4
     P['sweat'].delta_location = (0, 0, -r * 0.3 * ((t * 0.8) % 1.0))
     m = e['mouth']
@@ -614,8 +710,9 @@ def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), s
     T.noink(g, slab, wb, lid)                           # their straight edges drew a box outline in the top view (s06)
     W['holes'] = []
     for i, (x, y, r) in enumerate(holes):
-        h = cyl(f'hole{i}', r, 0.02, (x, y, 0.005), sea, seg=28); T.noink(h); W['holes'].append(h)
-        rim = cyl(f'hole{i}_rim', r * 1.35, 0.05, (x, y, 0.0), T.toon('rim', (0.86, 0.94, 1.0)), seg=28)
+        h = cyl(f'hole{i}', r, 0.004, (x, y, 0.006), emit_mat('holewater', (0.04, 0.08, 0.16), 1.0), seg=28)   # dark water,
+        T.noink(h); W['holes'].append(h)                                                                         # flush with the snow
+        rim = cyl(f'hole{i}_rim', r * 1.16, 0.004, (x, y, 0.003), T.toon('rim', (0.80, 0.92, 1.0)), seg=28)   # thin icy rim
         rim.scale = (1, 1, 1); W['holes'].append(rim)
     for i, ((x0, y0), (x1, y1), w) in enumerate(leads):
         L = math.dist((x0, y0), (x1, y1)); a = math.atan2(y1 - y0, x1 - x0)
@@ -825,7 +922,13 @@ def flare_build(name='flare'):
     L = bpy.data.lights.new(name + '_light', 'POINT'); L.color = (1.0, 0.25, 0.2); L.energy = 0
     lo = bpy.data.objects.new(name + '_light', L); bpy.context.scene.collection.objects.link(lo); lo.parent = g; O[lo.name] = lo
     T.noink(head)
-    return {'g': g, 'head': head, 'light': lo, 'smoke': puffs_build(name + '_smoke', 18, (0.92, 0.85, 0.85), 0.5, 0.18, 9),
+    hot = emit_mat(name + '_trail_m', (1.0, 0.42, 0.12), 6.0)          # the bright red-orange streak along the arc
+    tr = empty(name + '_trail'); trail = [sphere(f'{name}_tr{i}', 0.075, (0, 0, -50), hot, tr, seg=10) for i in range(36)]
+    halo = sphere(name + '_halo', 0.9, (0, 0, -50), emit_mat(name + '_halo_m', (1.0, 0.3, 0.15), 3.0, 0.35), None, seg=20)
+    T.noink(halo, *trail); halo.visible_shadow = False
+    for o in trail: o.visible_shadow = False
+    return {'g': g, 'head': head, 'light': lo, 'trail': trail, 'halo': halo,
+            'smoke': puffs_build(name + '_smoke', 18, (1.0, 0.55, 0.45), 0.5, 0.18, 9),
             'sparks': burst_build(name + '_sparks', 40, (1.0, 0.6, 0.3), (0.015, 0.03), 7)}
 
 
@@ -839,6 +942,18 @@ def flare(Fl, t, t0, t1, p0, p1, height=3.0, burn=4.0):
     """Fired at t0 from p0 (the gun), lands at t1 on p1 (the snow BETWEEN the people and the bear), burns `burn` s:
     bright red light, sparks at landing, smoke rising. Before t0 everything is hidden."""
     on = t0 <= t <= t1 + burn; show(Fl['g'], on)
+    n = len(Fl['trail'])
+    for i, o in enumerate(Fl['trail']):                # streak: drawn behind the flare, fades 1.2 s after it lands
+        k = i / (n - 1); tk = t0 + (t1 - t0) * k
+        vis = tk <= t < t1 + 1.2
+        o.hide_render = not vis
+        if vis:
+            o.location = throw_pos(tk, t0, t1, p0, p1, height)[:3]
+            f = 1.0 if t < t1 else max(0.05, 1 - (t - t1) / 1.2); o.scale = (f, f, f)
+    hv = t1 <= t <= t1 + burn; Fl['halo'].hide_render = not hv
+    if hv:
+        Fl['halo'].location = (p1[0], p1[1], p1[2] + 0.3); k = min(1.0, (t - t1) / 0.25) * (1 + 0.1 * math.sin(t * 30))
+        Fl['halo'].scale = (k, k, k * 0.7)
     if not on:
         show(Fl['smoke'], False); show(Fl['sparks'], False); Fl['light'].data.energy = 0; return
     p = throw_pos(t, t0, t1, p0, p1, height)
@@ -929,18 +1044,30 @@ def arrow3d(name, length, col, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), r=0.04
     return g
 
 
-def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25):
-    """Small 3D icons for the ending ring of rules: food box, layers, snow house, flare, binoculars."""
-    g = empty(name, loc, parent)
-    if kind == 'food': T.ink(box(name + '_a', (s, s * 0.7, s * 0.6), (0, 0, 0), T.toon('i_food', (0.25, 0.32, 0.38)), g), 0.005)
-    elif kind == 'layers':
-        for i, c in enumerate(((0.88, 0.22, 0.20), (0.95, 0.8, 0.3), (0.95, 0.95, 0.95))):
-            T.ink(cyl(f'{name}_{i}', s * (0.6 - 0.12 * i), s * 0.15, (0, 0, i * s * 0.16), T.toon(f'i_l{i}', c), g), 0.004)
-    elif kind == 'house':
-        T.ink(sphere(name + '_a', s * 0.6, (0, 0, 0), T.toon('i_house', (0.96, 0.98, 1.0)), g, scale=(1, 1, 0.75)), 0.005)
-    elif kind == 'flare':
-        T.ink(cyl(name + '_a', s * 0.12, s * 0.8, (0, 0, 0), T.toon('i_flare', (0.9, 0.15, 0.12)), g, rot=(0.6, 0, 0)), 0.004)
-        T.noink(sphere(name + '_b', s * 0.16, (0, -s * 0.25, s * 0.4), emit_mat('i_spark', (1, 0.6, 0.3), 4), g))
-    elif kind == 'binoculars':
-        for dx in (-1, 1): T.ink(cyl(f'{name}_{dx}', s * 0.15, s * 0.45, (dx * s * 0.18, 0, 0), T.toon('i_bino', (0.15, 0.15, 0.18)), g, rot=(1.57, 0, 0)), 0.004)
+def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
+    """Icons for the ending ring of rules (food box, layers, snow house, flare, binoculars). Each sits on a WHITE
+    round card with an ink outline; the card lies in the local XZ plane facing -Y (turn -Y to the camera)."""
+    g = empty(name, loc, parent); d = -0.03                     # symbol just in front of the card (-Y)
+    def ik(o, w=0.004): T.ink(o, w); return o
+    if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), T.toon('i_card', (1, 1, 1), shade=0.92), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
+    if kind == 'food':                                          # the hard food box: grey box, yellow lid, black latch
+        ik(box(name + '_a', (s * 0.95, s * 0.2, s * 0.55), (0, d, -s * 0.1), T.toon('i_food', (0.30, 0.36, 0.42)), g))
+        ik(box(name + '_b', (s * 1.0, s * 0.22, s * 0.16), (0, d - 0.005, s * 0.25), T.toon('i_lid', (0.98, 0.78, 0.15)), g))
+        box(name + '_c', (s * 0.14, s * 0.05, s * 0.14), (0, d - s * 0.12, s * 0.08), T.toon('i_latch', (0.1, 0.1, 0.12)), g)
+    elif kind == 'layers':                                      # 3 stacked parka bands: shell, fleece, base layer
+        for i, c in enumerate(((0.88, 0.22, 0.20), (0.95, 0.80, 0.30), (0.95, 0.95, 0.95))):
+            ik(box(f'{name}_{i}', (s * (1.1 - 0.12 * i), s * 0.2, s * 0.26), (0, d - 0.01 * i, s * (0.3 - 0.3 * i)), T.toon(f'i_l{i}', c), g))
+    elif kind == 'house':                                       # mini snow dome with a dark door and the dug trench
+        dome = ik(sphere(name + '_a', s * 0.55, (0, d, -s * 0.25), T.toon('i_house', (0.92, 0.96, 1.0)), g, seg=20, scale=(1, 0.35, 0.9)))
+        T.noink(dome)
+        ik(sphere(name + '_door', s * 0.18, (0, d - s * 0.2, -s * 0.33), T.toon('i_door', (0.12, 0.16, 0.3)), g, seg=12, scale=(1, 0.3, 1.1)))
+        ik(box(name + '_base', (s * 1.3, s * 0.2, s * 0.06), (0, d, -s * 0.5), T.toon('i_snow', (0.75, 0.86, 0.98)), g))
+    elif kind == 'flare':                                       # red flare stick + orange flame
+        ik(cyl(name + '_a', s * 0.13, s * 0.85, (0, d, -s * 0.15), T.toon('i_flare', (0.9, 0.15, 0.12)), g, seg=12))
+        T.noink(cyl(name + '_f', s * 0.26, s * 0.5, (0, d - 0.01, s * 0.48), emit_mat('i_flame', (1.0, 0.55, 0.1), 2.5), g, seg=12, r2=0.0))
+    elif kind == 'binoculars':                                  # two black barrels looking at us + a bridge
+        for dx in (-1, 1):
+            ik(cyl(f'{name}_{dx}', s * 0.22, s * 0.35, (dx * s * 0.26, d - s * 0.12, 0), T.toon('i_bino', (0.15, 0.15, 0.18)), g, rot=(math.pi / 2, 0, 0), seg=16))
+            cyl(f'{name}_g{dx}', s * 0.14, s * 0.02, (dx * s * 0.26, d - s * 0.3, 0), T.toon('i_glass', (0.45, 0.7, 0.95)), g, rot=(math.pi / 2, 0, 0), seg=16)
+        box(name + '_br', (s * 0.3, s * 0.2, s * 0.12), (0, d - s * 0.1, 0), T.toon('i_bino', (0.15, 0.15, 0.18)), g)
     return g

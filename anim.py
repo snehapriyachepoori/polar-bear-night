@@ -144,7 +144,7 @@ P_TO_HOLE2 = [(HB2[0] - 3.2, HB2[1] - 0.4), (HB2[0], HB2[1])]
 
 COMMON = [
     Seg(-10.0, 5.25, 'lie', 'at', loop=False, rate=50, at=HB1),                       # frozen wait (Die held at its end)
-    Seg(5.25, 6.6, 'attack', 'at', loop=False, rate=1.1, at=HB1),                      # SNAP
+    Seg(5.12, 6.6, 'attack', 'at', loop=False, rate=1.1, at=HB1),                      # SNAP (crossfade done by 5.3)
     Seg(6.6, 8.2, 'idle', 'at', at=HB1),
     Seg(8.2, 10.6, 'walk', 'path', pts=[WALK_IN_START, (HB1[0], HB1[1])], v=BWV, stride=BW),
     Seg(10.6, 11.0, 'lie', 'at', loop=False, rate=2.0, at=HB1),
@@ -212,7 +212,7 @@ def bear_state(t):
         ph = (t * 0.37) % 1.0                                                          # a flick every ~2.7 s
         if ph < 0.09: ears = [(t - ph / 0.37, 0), (t - ph / 0.37 + 0.08, 22), (t - ph / 0.37 + 0.24, 0)]
     st['ears'] = ears
-    st['lunge'] = A.keys_value(t, [(5.25, 0.0), (5.4, 0.45), (5.75, 0.45), (6.1, 0.0)]) if 5.2 <= t < 6.2 else 0.0
+    st['lunge'] = A.keys_value(t, [(5.12, 0.0), (5.3, 0.45), (5.75, 0.45), (6.1, 0.0)]) if 5.1 <= t < 6.2 else 0.0
     st['flinch'] = A.keys_value(t, [(68.9, 0.0), (69.05, -0.35), (69.4, 0.0)]) if 68.9 <= t < 69.4 else 0.0
     return st
 
@@ -441,7 +441,11 @@ def cam_spec(shot, t, P):
     n, a, b = shot_of(t); u = _u(t, a, b)
     bx, by = P['bear'][0], P['bear'][1]; bh = P['bear_head']; bhd = P['bear_h']
     ar = P['arjun']; ah = P['arjun_head']
-    if shot == 's01': return _lerp3((0.35, 2.7, 0.45), (0.2, 1.9, 0.42), u), (bh[0] - 0.2, bh[1], bh[2] - 0.05), 35
+    if shot == 's01':                                    # low, beside and a little in front of its face: eye + hole read
+        hr = math.radians(bhd); fx, fy = math.cos(hr), math.sin(hr); sx, sy = -fy, fx
+        sg = 1.0 if (0.35 - bh[0]) * sx + (2.7 - bh[1]) * sy >= 0 else -1.0
+        d = A.lerp(2.5, 2.1, u)
+        return (bh[0] + fx * 1.1 + sx * sg * d, bh[1] + fy * 1.1 + sy * sg * d, 0.45), (bh[0] + fx * 0.3, bh[1] + fy * 0.3, bh[2] - 0.1), 35
     if shot == 's02': return (-14.0, 11.0, 2.0), (-1.0, 0.0, 0.4), 28
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
@@ -455,8 +459,8 @@ def cam_spec(shot, t, P):
     if shot == 's06':                                    # straight down, all 5 holes + the bear in the frame
         xs = [h[0] for h in HOLES] + [bx]; ys = [h[1] for h in HOLES] + [by]
         cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        z = max((max(xs) - min(xs)) / 2 + 2.0, ((max(ys) - min(ys)) / 2 + 2.0) * 0.5625) * 28 / 10.125
-        return (cx, cy - 0.01, A.lerp(z * 1.12, z, u)), (cx, cy, 0.0), 28
+        z = max((max(xs) - min(xs)) / 2 + 0.8, ((max(ys) - min(ys)) / 2 + 0.8) * 0.5625) * 28 / 10.125
+        return (cx, cy - 0.01, A.lerp(z, z * 0.92, u)), (cx, cy, 0.0), 28
     if shot == 's07':
         ang = math.radians(-50 + 12 * u)
         return (0.3 + 4.8 * math.cos(ang), 0.9 + 4.8 * math.sin(ang), 1.0), (0.35, 0.9, 0.4), 24
@@ -466,8 +470,9 @@ def cam_spec(shot, t, P):
         return (bx + math.cos(hr) * 2.0 + math.sin(hr) * 4.2, by + math.sin(hr) * 2.0 - math.cos(hr) * 4.2, 0.6), (bh[0], bh[1], 0.7), 28
     if shot == 's09': return (bx + 0.6, by - A.lerp(5.6, 4.4, u), 1.0), (bx, by, 0.75), 35
     if shot == 's10a':
-        ang = math.radians(-90 + 25 * (t - a))
-        return (SKY_HAIR[0] + math.cos(ang) * 8.0, SKY_HAIR[1] + math.sin(ang) * 8.0, 1.6), SKY_HAIR, 50
+        ang = math.radians(-50 + 12 * (t - a))           # 3/4 onto the open +x end: the hollow core shows as a ring
+        end = (SKY_HAIR[0] + 1.6, SKY_HAIR[1], SKY_HAIR[2])
+        return (end[0] + math.cos(ang) * 6.2, end[1] + math.sin(ang) * 6.2, 1.9), end, 35
     if shot == 's10b':
         return _lerp3((SKY_SKIN[0], SKY_SKIN[1] - 6.0, SKY_SKIN[2] + 4.0), (SKY_SKIN[0] + 0.2, SKY_SKIN[1] - 3.6, SKY_SKIN[2] + 0.6), u), \
             (SKY_SKIN[0], SKY_SKIN[1], SKY_SKIN[2] - 0.4), 35
@@ -505,8 +510,8 @@ def cam_spec(shot, t, P):
         hd = P['hand']; f = ahead((ar[0], ar[1]), P['arjun_h'], A.lerp(1.7, 1.4, u))   # in front of him: face + bare hand
         return (f[0] + 0.35, f[1] + 0.25, 1.45), ((hd[0] + ah[0]) / 2, (hd[1] + ah[1]) / 2, (hd[2] + ah[2]) / 2), 35
     if shot == 's20a':
-        ang = math.radians(180 + 14 * math.sin((t - a) * 0.9))
-        return (SKY_LAYERS[0] + math.cos(ang) * 6.5, SKY_LAYERS[1] + math.sin(ang) * 6.5, 1.3), SKY_LAYERS, 28   # inside the r=9 dome
+        ang = math.radians(180 + 6 * math.sin((t - a) * 0.9))
+        return (SKY_LAYERS[0] + math.cos(ang) * 7.2, SKY_LAYERS[1] + math.sin(ang) * 7.2, 1.6), (SKY_LAYERS[0], SKY_LAYERS[1], 0.25), 18   # both whole, room for labels
     if shot == 's20b': return (ar[0] + 2.0, ar[1] - 1.7, 1.55), (ah[0], ah[1], ah[2] - 0.15), 35
     if shot == 's21':
         j = 0.02 * math.sin(t * 23) + 0.015 * math.sin(t * 37)
@@ -515,7 +520,7 @@ def cam_spec(shot, t, P):
         if t < 52.4: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 1.2), (SH[0] - 7.0, SH[1] - 7.0, 5.0), _u(t, 50.0, 52.4))
         else: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 5.0), (SH[0] - 5.6, SH[1] - 2.6, 0.5), _u(t, 52.4, 53.4))
         return loc, (SH[0] - 1.4, SH[1] - 0.2, 0.9), 24
-    if shot == 's23': return (SH[0] - 1.7, SH[1] + A.lerp(5.9, 5.3, u), 1.2), (SH[0] - 1.7, SH[1], 0.75), 24   # dome + trench
+    if shot == 's23': return (SH[0] - 1.9, SH[1] + A.lerp(7.8, 7.3, u), 1.3), (SH[0] - 1.9, SH[1], 0.55), 22   # the whole cut-away   # dome + trench
     if shot == 's24a': return (TRENCH_OUT[0] - 2.2, TRENCH_OUT[1] - 2.8, 2.3), (ar[0] + 0.3, ar[1], 0.5), 35
     if shot == 's24b':
         f = ahead((ah[0], ah[1]), P['arjun_h'], A.lerp(1.15, 0.95, u))
@@ -523,8 +528,10 @@ def cam_spec(shot, t, P):
     if shot == 's25': return _over_shoulder(ar, (bh[0], bh[1], bh[2] - 0.2), back=2.4, side=0.4, z=1.9), (bh[0], bh[1], bh[2] - 0.2), 40
     if shot == 's26':
         # low, behind and beside the galloping bear: the bear big in front, Arjun running away ahead of it (both in frame)
+        # long lens AHEAD of the runner looking back: Arjun big, running at us; the galloping bear behind, beside him
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        return (bx - ux * 4.5 - uy * 0.7, by - uy * 4.5 + ux * 0.7, 1.7), (ar[0], ar[1], 0.6), 35
+        c = (ar[0] + ux * 7.0 - uy * 0.6, ar[1] + uy * 7.0 + ux * 0.6, 1.15)
+        return c, (ar[0] - ux * 6.0 - uy * 0.25, ar[1] - uy * 6.0 + ux * 0.25, 0.95), 85
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -539,10 +546,9 @@ def cam_spec(shot, t, P):
         k = _u(t, 74.3, 75.2)
         return _lerp3(follow[0], final[0], k), _lerp3(follow[1], final[1], k), 35
     if shot == 's30':
-        # behind-beside them on the ridge: the three in the foreground, the bear tiny far below at its hole
-        ang = math.radians(H_BEAR_FROM_WATCH + 160 + 8 * u)
-        c = (WATCH[0] + 3.6 * math.cos(ang), WATCH[1] + 3.6 * math.sin(ang), 3.1)   # high enough to clear the ridge blocks
-        return c, _lerp3((WATCH[0], WATCH[1], 1.0), (HOLE2[0], HOLE2[1], 0.0), 0.12), 28
+        # front 3/4 of the three (faces, binoculars lowered, notebook, flare gun); the bear is revealed in s31 (crane up)
+        ang = math.radians(H_BEAR_FROM_WATCH + 30 + 6 * u)
+        return (WATCH[0] + 4.2 * math.cos(ang), WATCH[1] + 4.2 * math.sin(ang), 1.55), (WATCH[0], WATCH[1], 1.05), 30
     if shot == 's31': return _lerp3((82.4, -45.02, 30.0), (82.4, -45.02, 70.0), u), (82.4, -45.0, 0.0), 18
     if shot == 's32':
         return (ar[0] + CAM_DIR[0] * A.lerp(3.6, 3.0, u), ar[1] + CAM_DIR[1] * A.lerp(3.6, 3.0, u), 1.25), (ar[0], ar[1], 1.0), 35
@@ -599,7 +605,7 @@ def _keys_rot(root, bones, t, keys, axis_pitch=(1, 0, 0), axis_yaw=(0, 0, 1)):
 
 
 # animal acting: big cartoon eyes + brows over their own jaw/ear clips (film time, rewinds replay the same faces)
-BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.3, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
+BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.15, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
              (14.3, 'brave'), (15.9, 'uhoh'), (16.6, 'cold'), (17.8, 'panic'), (19.4, 'neutral'), (22.6, 'sleepy'),
              (24.0, 'sleepy'), (29.5, 'wonder'), (31.0, 'focus'), (58.0, 'focus'), (61.7, 'brave'), (68.4, 'scared'),
              (69.6, 'uhoh'), (72.0, 'neutral'), (74.0, 'cheeky'), (75.2, 'focus'), (80.0, 'happy')]
@@ -635,6 +641,16 @@ def apply(shot, t):
     _keys_rot(bear, _bones('bear', 'head'), t, bs['head'], ax['pitch'], ax['yaw'])
     _keys_rot(bear, _bones('bear', 'jaw'), t, bs['jaw'])
     _keys_rot(bear, _bones('bear', 'ear_l'), t, bs['ears']); _keys_rot(bear, _bones('bear', 'ear_r'), t, bs['ears'])
+    # world-space head aim on top of the clip: s14a wakes up (head lifts upright, turns to us), s33 looks at the camera
+    if 29.55 <= t < 31.0:
+        hr = math.radians(bs['h']); fp = O['F_bear']['root'].matrix_world.translation
+        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (fp.x + math.cos(hr) * 3, fp.y + math.sin(hr) * 3, fp.z + 0.25),
+                   A.smooth((t - 29.55) / 0.2) * (1 - A.smooth((t - 30.6) / 0.4)))
+    if t >= 86.8:
+        ha = human_state('arjun', t)
+        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (ha['x'] + CAM_DIR[0] * 2.1, ha['y'] + CAM_DIR[1] * 2.1, 1.45),
+                   A.smooth((t - 86.8) / 0.6) * 0.85)
+    O['F_bear']['wrinkle'] = A.keys_value(t, [(29.55, 0.0), (29.75, 1.0), (30.4, 1.0), (30.6, 0.0)]) if 29.55 <= t < 30.6 else 0.0
     A.face(O['F_bear'], t, BEAR_FACE, seed=7)
     A.snow_pile_level(O['pile'], t, PILE)
     A.xray(O['X'], t, 16.4, 19.4)
@@ -692,10 +708,15 @@ def apply(shot, t):
     ab = N.body_mesh('arjun'); k_ = H['arjun'].get('mitten_r_slot')   # Scene 6: glove off (40.5) until it flies back on (46.9)
     if k_ is not None:
         ab.material_slots[k_].material = T.MAT.get('arjun_skin' if 40.5 <= t < 46.9 else 'arjun_mitten_r') or ab.material_slots[k_].material
-    O['scarf'].hide_render = t < 47.2
+    O['scarf'].hide_render = not (47.2 <= t < 48.0)      # mask over the mouth only in s20b, then down on the neck
+    O['scarf_neck'].hide_render = t < 48.0
     O['phone'].hide_render = not (40.9 <= t < 42.4)
     O['flaregun'].hide_render = not (67.3 <= t < 72.0)
     O['notebook'].hide_render = not (72.0 <= t < 79.0)
+    tk = A.smooth((t - 42.6) / 0.5) if 42.6 <= t < 46.9 else 0.0       # fingertips turn white
+    for o in O['tips']: o.hide_render = tk < 0.05; o.scale = (max(tk, 1e-3),) * 3
+    if shot in ('s32', 's33'):                         # the camp sleds intruded at the frame edge there
+        for o in O['sleds']: o.hide_render = True
     for c in [O['bino']] + list(O['bino'].children_recursive): c.hide_render = not (72.0 <= t < 79.0)
     bpy.context.view_layer.update()
 
@@ -718,7 +739,7 @@ def apply(shot, t):
     O['ripple'].hide_render = not (4.6 <= t < 5.3)
     rk = 1 + 0.25 * math.sin((t - 4.6) * 18); O['ripple'].scale = (rk, rk, 1)
     hr = math.radians(bs['h'])
-    A.snow_burst(O['burst'], t, 5.3, (bear.location[0], bear.location[1], 1.15), power=3.2, dur=1.0)
+    A.snow_burst(O['burst'], t, 5.22, (bear.location[0], bear.location[1], 1.15), power=3.4, dur=1.0)   # visible AT 5.3
     A.snow_burst(O['burst2'], t, E['skid'], (bs['x'] + math.cos(hr) * 1.1, bs['y'] + math.sin(hr) * 1.1, 0.05), power=2.4, dur=0.9,
                  dir=(math.cos(hr) * 3, math.sin(hr) * 3, 0))
     # breath clouds in the cold (bear asleep / waiting, people at night)
@@ -731,14 +752,14 @@ def apply(shot, t):
     # scene 2: holes pop, seal path, seal icon, smell lines
     for i, o in enumerate(W['holes']):
         k = 1.0
-        if shot == 's06' and (i // 2) >= 1: k = max(1e-3, M.back_out((t - (8.4 + 0.22 * (i // 2))) / 0.25)) if t >= 8.4 + 0.22 * (i // 2) else 1e-3
+        if shot == 's06' and (i // 2) >= 1: k = max(1e-3, M.back_out((t - (8.2 + 0.06 * (i // 2))) / 0.12)) if t >= 8.2 + 0.06 * (i // 2) else 1e-3
         o.scale = (k, k, 1)
-    dash_on = shot == 's06' and t >= 9.2
-    for d in O['dashes'].children: d.hide_render = not (dash_on and ((t - 9.2) * 14 > d['u']))
-    O['seal_icon'].hide_render = not (shot == 's06' and t >= 9.4)
+    dash_on = shot == 's06' and t >= 8.3              # all 5 holes, the dashes and the seal icon are in by 8.5 s
+    for d in O['dashes'].children: d.hide_render = not (dash_on and ((t - 8.3) * 250 > d['u']))
+    O['seal_icon'].hide_render = not (shot == 's06' and t >= 8.4)
     if shot == 's06':
         loop = [(h[0], h[1]) for h in HOLES[1:]] + [HOLES[1][:2]]
-        q, _ = A.path_point(loop, (t - 9.4) * 9.0 % sum(A._seglens(loop))); O['seal_icon'].location = (q[0], q[1], 0.03)
+        q, _ = A.path_point(loop, (t - 8.4) * 9.0 % sum(A._seglens(loop))); O['seal_icon'].location = (q[0], q[1], 0.03)
     A.puffs(O['smell_lines'], t, None, shot == 's06' and 10.0 <= t < 10.7, life=0.7, t0=10.0,
             path=[(0.0, 0.0, 0.1), (WALK_IN_START[0] + 1.4, 0.4, 0.6), (bh[0], bh[1], bh[2])], spread=0.1)
     # floating hole, hair, layers
@@ -751,7 +772,7 @@ def apply(shot, t):
     bub = O['bubble']
     if 42.8 <= t < 45.0:
         hp = A.bone_world(H['arjun'], _bones('human', 'hand_r'))
-        bub.location = (hp[0] + 0.14, hp[1] - 0.12, hp[2] + 0.14); A.show(bub, True)
+        bub.location = (hp[0], hp[1], hp[2]); A.show(bub, True)         # ON the wrist
         k = max(1e-3, M.back_out((t - 42.8) / 0.3)); bub.scale = (k, k, k)
         thin = A.lerp(1.0, 0.3, A.smooth((t - 43.0) / 1.6))
         for c in bub.children: c.scale = (thin, thin, 1)
@@ -790,7 +811,7 @@ def apply(shot, t):
             a_ = math.radians(180 - i * 45)                  # an ARCH in the camera's view plane around his head and
             lx, ly = -CAM_DIR[1], CAM_DIR[0]                  # shoulders (the ring had one icon right in front of his chest)
             c.location = (lx * math.cos(a_) * 0.85 + CAM_DIR[0] * 0.2, ly * math.cos(a_) * 0.85 + CAM_DIR[1] * 0.2, math.sin(a_) * 0.85 + 0.05)
-            c.rotation_euler = (0, 0, t * 0.8 + i)
+            c.rotation_euler = (0, 0, math.radians(H_CAM + 90 + 8 * math.sin(t * 1.5 + i)))   # card faces the camera
             M.pop(c, t, 83.2 + 0.25 * i)
     else: A.show(ring, False)
     num = O['number']

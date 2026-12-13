@@ -63,13 +63,13 @@ def build():
         root['face_deg'] = a.get('face_deg', 0)
         white = key in ('bear', 'fox')                  # white fur must stay white in the shade (cool blue shade, not grey-brown)
         A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
-                  shade=0.88 if white else 0.72, tint=(0.84, 0.92, 1.1) if white else (0.92, 0.88, 1.0))
+                  shade=1.0 if white else 0.72, tint=(0.89, 0.96, 1.13) if white else (0.92, 0.88, 1.0))   # shade = light cool blue-white
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
                                     mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))),
                                     pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None,
-                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3))
+                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3), side_eyes=f.get('side', 0.0))
         return root
     bear = animal('bear', 'bear', HOLE1)
     seal = animal('seal', 'seal', (-4, 0))
@@ -81,11 +81,13 @@ def build():
                              face_deg=h.get('face_deg', 0), recolor=None)
         humans[nm] = root; root['face_deg'] = h.get('face_deg', 0)
         A.dress_human(root, PARKA[nm], skin=tuple(h.get('skin', (0.96, 0.78, 0.62))))   # parka, hood + fur ring, mittens, trousers, boots
-        O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0),
+        O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0), radius=0.105,   # bigger face in the ring
                                   skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm))
     O['humans'] = humans
     F = O['F_arjun']; r = F['r']                       # scarf / face mask pulled up in Scene 6 (in face coordinates)
     O['scarf'] = A.sphere('scarf', r * 0.75, (r * 0.55, 0, -r * 0.55), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'], (0.75, 1.15, 0.55), 16)
+    O['scarf_neck'] = A.torus('scarf_neck', r * 1.0, r * 0.26, (r * 0.1, 0, -r * 1.35), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'])   # down on the neck
+    T.ink(O['scarf_neck'], 0.004)
     O['snow'] = N._snowfall_build(240, __import__('random').Random(5))
 
     # bear extras: snow pile (hook), breath clouds, x-ray copy, snow bursts
@@ -103,10 +105,10 @@ def build():
     loop = [(h[0], h[1]) for h in HOLES[1:]] + [HOLES[1][:2]]
     k = 0
     for (x0, y0), (x1, y1) in zip(loop, loop[1:]):
-        n = int(math.dist((x0, y0), (x1, y1)) / 1.2)
+        n = int(math.dist((x0, y0), (x1, y1)) / 1.6)
         for i in range(n):
             u = (i + 0.5) / n
-            d = A.box(f'dash{k}', (0.5, 0.12, 0.01), (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 0.02), A.emit_mat('dash_m', (0.3, 0.6, 1.0), 1.4),
+            d = A.box(f'dash{k}', (0.9, 0.3, 0.01), (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 0.02), A.emit_mat('dash_m', (0.3, 0.6, 1.0), 1.4),
                       g, rot=(0, 0, math.atan2(y1 - y0, x1 - x0))); d['u'] = k; k += 1
     T.noink(*g.children)
     O['seal_icon'] = A.sphere('seal_icon', 0.45, (0, 0, 0.03), T.toon('sealicon', (0.42, 0.45, 0.50)), seg=12, scale=(1.6, 0.8, 0.12))
@@ -121,9 +123,14 @@ def build():
     # ---------------------------------------------------------------- Scene 3: hair in the sky, skin section
     S.sky_stage('sky_hair', SKY_HAIR, radius=9)
     hair = A.empty('hair', SKY_HAIR)
-    hm = N.clear_mat('hair_clear', (0.97, 0.98, 1.0))
-    N.hollow_tube('hair_tube', 0.5, 0.36, 5.0, (0, 0, 0), hm, rot=(0, math.radians(90), 0), parent=hair)
-    cutp = N.hollow_tube('hair_cut', 0.5, 0.36, 5.0, (0, 0, 0), hm, rot=(0, math.radians(90), 0), parent=hair)
+    hm = T.toon('hair_out', (0.86, 0.94, 1.0), shade=0.9, shade_tint=(0.95, 0.98, 1.05))   # pale see-through-looking tube
+    hin = T.toon('hair_in', (0.99, 1.0, 1.0), shade=0.97)                                  # lighter inside: it is HOLLOW
+    hrim = T.toon('hair_rim', (0.62, 0.80, 0.98), shade=0.9)                               # the end-on ring
+    for nm_ in ('hair_tube', 'hair_cut'):
+        o_ = N.hollow_tube(nm_, 0.5, 0.36, 5.0, (0, 0, 0), hm, rot=(0, math.radians(90), 0), parent=hair)
+        o_.data.materials.append(hin); o_.data.materials.append(hrim)
+        sd_ = o_.modifiers['wall']; sd_.material_offset = 1; sd_.material_offset_rim = 2
+        T.ink(o_, 0.012)
     S.cut_open(O['hair_cut'], SKY_HAIR, normal=(0, -1, 0), cap_col=(0.85, 0.93, 1.0))   # camera side cut away: it is HOLLOW
     O['hair'] = hair
     S.sky_stage('sky_skin', SKY_SKIN, radius=9)
@@ -142,10 +149,12 @@ def build():
     O['stove'] = A.stove('stove', (CAMP[0] + 1.6, CAMP[1], 0))
     O['steam'] = A.puffs_build('steam', 12, (1, 1, 1), 0.55, 0.07, 13)
     O['foodbox'] = A.food_box('foodbox', (CAMP[0] + 1.3, CAMP[1] + 1.0, 0))
+    O['sleds'] = []
     for i in range(3):
         sl = A.empty(f'sled{i}', (CAMP[0] - 3 + i * 1.6, CAMP[1] - 3.5, 0))
         T.ink(A.box(f'sled{i}_b', (2.2, 0.7, 0.25), (0, 0, 0.25), T.toon('sled', (0.45, 0.3, 0.2)), sl), 0.006)
         T.ink(A.box(f'sled{i}_load', (1.6, 0.6, 0.35), (0, 0, 0.55), T.toon(f'load{i}', ((0.9, 0.3, 0.2), (0.2, 0.4, 0.8), (0.3, 0.6, 0.3))[i]), sl), 0.006)
+        O['sleds'] += list(sl.children)
     O['frost'] = A.frost_build('frost', humans['arjun'], tuple(R['human']['bones']['hand_r']))
     O['phone'] = A.box('phone', (0.02, 0.07, 0.14), (0, 0, 0), T.toon('phone', (0.1, 0.1, 0.12)))
     _attach(A, O['phone'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.08, 0.02))
@@ -154,24 +163,33 @@ def build():
     O['notebook'] = A.box('notebook', (0.03, 0.16, 0.21), (0, 0, 0), T.toon('notebook', (0.98, 0.86, 0.30)))   # Meera writes (s30)
     T.ink(O['notebook'], 0.004)
     _attach(A, O['notebook'], humans['meera'], R['human']['bones']['hand_l'], (0, 0.09, 0.04))
-    O['bino'] = A.icon_prop('bino', 'binoculars', s=0.3)
+    O['bino'] = A.icon_prop('bino', 'binoculars', s=0.3, card=False)
     _attach(A, O['bino'], humans['arjun'], R['human']['bones']['hand_l'], (0, 0.08, 0.05))
     # vessels inside the finger (body window on the hand shot): a small stage near the hand at the cut
     O['vessels'] = v = A.empty('vessels', (0, 0, -50))
     for i in range(3):
         N.tube_organ(f'vessel{i}', [(0, -0.3 + i * 0.3, 0), (0.6, -0.3 + i * 0.3, 0.05), (1.2, -0.3 + i * 0.3, 0)], 0.08, parent=v)
-    O['bubble'] = A.sphere('bubble', 0.22, (0, 0, -50), T.glass('bubble_glass', (0.8, 0.92, 1.0), 0.18), seg=24)
-    for i in range(3):
-        c = A.cyl(f'bvessel{i}', 0.03, 0.34, (0, -0.08 + i * 0.08, 0), T.toon(f'bvessel{i}_m', (0.85, 0.15, 0.2)), O['bubble'], (0, math.pi / 2, 0), 12)
+    # body window: a SMALL glass circle on the wrist with thin branching red vessels inside (face stays visible)
+    O['bubble'] = A.sphere('bubble', 0.075, (0, 0, -50), T.glass('bubble_glass', (0.8, 0.92, 1.0), 0.18), seg=24)
+    T.ink(O['bubble'], 0.003)
+    vm = T.toon('bvessel_m', (0.85, 0.12, 0.18))
+    A.cyl('bvessel0', 0.007, 0.12, (0, 0, 0), vm, O['bubble'], (0, math.pi / 2, 0), 8)            # trunk
+    for i, (x, a) in enumerate(((-0.03, 0.6), (-0.005, -0.6), (0.02, 0.55), (0.035, -0.5))):      # branches
+        A.cyl(f'bvessel{i + 1}', 0.0045, 0.05, (x + 0.012, 0.018 * (1 if a > 0 else -1), 0), vm, O['bubble'], (0, math.pi / 2, a), 8)
+    # white fingertips (frostnip) on the bare right hand
+    O['tips'] = []
+    for fn in ('thumb_03_r', 'index_03_r', 'middle_03_r', 'ring_03_r', 'pinky_03_r'):
+        tp = A.sphere('tip_' + fn, 0.013, (0, 0, 0), T.toon('tip_white', (0.97, 0.98, 1.0), shade=0.9), seg=10)
+        _attach(A, tp, humans['arjun'], (fn,), (0, 0, 0)); O['tips'].append(tp)
     # sky stage: parka layers vs bear layers
     S.sky_stage('sky_layers', SKY_LAYERS, radius=9)
     lay = A.empty('layers', SKY_LAYERS)
     for side, cols, labels in ((-1, [(0.88, 0.22, 0.20), (0.95, 0.80, 0.30), (0.96, 0.96, 0.96)], 'parka'),
                                (1, [(0.97, 0.96, 0.92), (0.10, 0.10, 0.12), (0.98, 0.90, 0.62)], 'bear')):
         for i, c in enumerate(cols):
-            o = A.cyl(f'lay_{labels}{i}', 1.0 - 0.22 * i, 2.4, (0, side * 1.6, 0), T.toon(f'lay_{labels}{i}_m', c), lay, seg=40)
+            o = A.cyl(f'lay_{labels}{i}', 1.0 - 0.22 * i, 2.4, (0, side * 1.25, 0), T.toon(f'lay_{labels}{i}_m', c), lay, seg=40)
             T.ink(o, 0.008)
-            S.cut_open(o, (SKY_LAYERS[0], SKY_LAYERS[1] + side * 1.6, SKY_LAYERS[2]), normal=(-1, 0, 0), cap_col=c)
+            S.cut_open(o, (SKY_LAYERS[0], SKY_LAYERS[1] + side * 1.25, SKY_LAYERS[2]), normal=(-1, 0, 0), cap_col=c)
     O['layers'] = lay
 
     # ---------------------------------------------------------------- Scene 7: snow house + air arrows + thermometers
