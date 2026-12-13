@@ -63,13 +63,13 @@ def build():
         root['face_deg'] = a.get('face_deg', 0)
         white = key in ('bear', 'fox')                  # white fur must stay white in the shade (cool blue shade, not grey-brown)
         A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
-                  shade=1.0 if white else 0.72, tint=(0.89, 0.96, 1.13) if white else (0.92, 0.88, 1.0))   # shade = light cool blue-white
+                  shade=0.95 if white else 0.72, tint=(0.95, 0.97, 1.11) if white else (0.92, 0.88, 1.0))   # one cream-white, soft blue-lilac shade
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
                                     mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))),
                                     pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None,
-                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3), side_eyes=f.get('side', 0.0))
+                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3), side_eyes=f.get('side', 0.0), eye_scale=1.8)   # big clear cartoon eyes
         return root
     bear = animal('bear', 'bear', HOLE1)
     seal = animal('seal', 'seal', (-4, 0))
@@ -150,19 +150,34 @@ def build():
     O['foodbox'] = A.food_box('foodbox', (CAMP[0] + 1.3, CAMP[1] + 1.0, 0))
     O['sleds'] = []
     for i in range(3):
-        sl = A.empty(f'sled{i}', (CAMP[0] - 3 + i * 1.6, CAMP[1] - 3.5, 0))
-        T.ink(A.box(f'sled{i}_b', (2.2, 0.7, 0.25), (0, 0, 0.25), T.toon('sled', (0.45, 0.3, 0.2)), sl), 0.006)
-        T.ink(A.box(f'sled{i}_load', (1.6, 0.6, 0.35), (0, 0, 0.55), T.toon(f'load{i}', ((0.9, 0.3, 0.2), (0.2, 0.4, 0.8), (0.3, 0.6, 0.3))[i]), sl), 0.006)
-        O['sleds'] += list(sl.children)
+        sl = A.sled(f'sled{i}', (CAMP[0] - 3 + i * 1.6, CAMP[1] - 3.5, 0))
+        O['sleds'] += list(sl.children_recursive)
     O['frost'] = A.frost_build('frost', humans['arjun'], tuple(R['human']['bones']['hand_r']))
     O['phone'] = A.box('phone', (0.02, 0.07, 0.14), (0, 0, 0), T.toon('phone', (0.1, 0.1, 0.12)))
     _attach(A, O['phone'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.08, 0.02))
-    O['flaregun'] = A.box('flaregun', (0.05, 0.22, 0.12), (0, 0, 0), T.toon('flaregun', (0.95, 0.4, 0.1)))
+    def flare_gun(name):                               # orange pistol: body + barrel + grip, ink outline
+        g = A.box(name, (0.06, 0.2, 0.08), (0, 0, 0), T.toon('flaregun', (0.95, 0.55, 0.16)))
+        A.cyl(name + '_barrel', 0.035, 0.12, (0, 0.14, 0.0), T.toon('flaregun', (0.95, 0.55, 0.16)), g, (math.radians(90), 0, 0), 16)
+        A.box(name + '_grip', (0.05, 0.06, 0.12), (0, -0.07, -0.08), T.toon('flaregun_grip', (0.15, 0.2, 0.3)), g)
+        for o in [g] + list(g.children): T.ink(o, 0.004)
+        return g
+    O['flaregun'] = flare_gun('flaregun')
     _attach(A, O['flaregun'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.1, 0.03))
-    O['notebook'] = A.box('notebook', (0.03, 0.16, 0.21), (0, 0, 0), T.toon('notebook', (0.98, 0.86, 0.30)))   # Meera writes (s30)
+    O['flaregun_sam'] = flare_gun('flaregun_sam')       # s30: Sam packs the flare gun away
+    _attach(A, O['flaregun_sam'], humans['sam'], R['human']['bones']['hand_r'], (0, 0.1, 0.03))
+    O['bag'] = A.box('bag', (0.42, 0.3, 0.3), (0, 0, -50), T.toon('bag', (0.15, 0.2, 0.3)))
+    A.box('bag_flap', (0.44, 0.32, 0.06), (0, 0, 0.16), T.toon('bag_flap', (0.95, 0.55, 0.16)), O['bag'])
+    for o in [O['bag']] + list(O['bag'].children): T.ink(o, 0.005)
+    # Meera's notebook, held OPEN: mustard covers, white pages on both faces, a dark spine (reads whichever side faces us)
+    O['notebook'] = A.box('notebook', (0.02, 0.34, 0.24), (0, 0, 0), T.toon('notebook', (0.95, 0.76, 0.19)))
+    for sg in (1, -1):
+        A.box(f'notebook_page{sg}', (0.004, 0.3, 0.2), (sg * 0.012, 0, 0), emit_white := A.emit_mat('page_white', (0.98, 0.98, 0.96)), O['notebook'])
+        for k in range(3):
+            A.box(f'notebook_line{sg}{k}', (0.004, 0.11, 0.008), (sg * 0.015, 0.08, 0.05 - k * 0.045), T.toon('ink_line', (0.2, 0.25, 0.35)), O['notebook'])
+        A.box(f'notebook_spine{sg}', (0.005, 0.012, 0.22), (sg * 0.014, 0, 0), T.toon('ink_line', (0.2, 0.25, 0.35)), O['notebook'])
     T.ink(O['notebook'], 0.004)
-    _attach(A, O['notebook'], humans['meera'], R['human']['bones']['hand_l'], (0, 0.09, 0.04))
-    O['bino'] = A.icon_prop('bino', 'binoculars', s=0.3, card=False)
+    _attach(A, O['notebook'], humans['meera'], R['human']['bones']['hand_l'], (0, 0.12, 0.04))
+    O['bino'] = A.icon_prop('bino', 'binoculars', s=0.48, card=False)   # x1.6: reads at phone size
     _attach(A, O['bino'], humans['arjun'], R['human']['bones']['hand_l'], (0, 0.08, 0.05))
     # vessels inside the finger (body window on the hand shot): a small stage near the hand at the cut
     O['vessels'] = v = A.empty('vessels', (0, 0, -50))

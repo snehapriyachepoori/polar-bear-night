@@ -155,8 +155,8 @@ COMMON = [
     Seg(14.4, 16.15, 'run', 'path', pts=[CHARGE_FROM, CHARGE_TO], v=BRV, acc=0.8, dec=0.45, stride=BR),
     Seg(16.15, 22.5, 'idle2', 'at', at=(CHARGE_TO[0], CHARGE_TO[1], heading_to(CHARGE_FROM, CHARGE_TO))),
     Seg(22.5, 24.0, 'lie', 'at', loop=False, rate=1.0, at=(CHARGE_TO[0], CHARGE_TO[1], heading_to(CHARGE_FROM, CHARGE_TO))),
-    Seg(24.0, 30.9, 'lie', 'at', loop=False, rate=50, at=(SLEEP[0], SLEEP[1], 20.0)),   # asleep, curled
-    Seg(30.9, 31.4, 'idle', 'at', at=(SLEEP[0], SLEEP[1], 20.0)),
+    Seg(24.0, 29.4, 'lie', 'at', loop=False, rate=50, at=(SLEEP[0], SLEEP[1], 20.0)),   # asleep, curled
+    Seg(29.4, 31.4, 'idle', 'at', at=(SLEEP[0], SLEEP[1], 20.0)),     # wakes and gets up: head up by 29.65
     Seg(31.4, T_ARRIVE, 'walk', 'path', pts=P_TO_STOP, v=BWV, stride=BW),
     Seg(T_ARRIVE, 60.0, 'idle3', 'at', at=(BEAR_STOP[0], BEAR_STOP[1], 0.0)),
     Seg(60.0, 63.9, 'walk', 'path', pts=P_CLOSER, v=1.1, stride=BW),
@@ -178,7 +178,8 @@ BEAR_B = [s for s in COMMON if s.t0 < 60.0] + [
 ]
 BEAR_C = [
     Seg(72.0, 74.9, 'walk', 'path', pts=P_TO_HOLE2, v=BWV, stride=BW),
-    Seg(74.9, 99.0, 'lie', 'at', loop=False, rate=1.0, at=HB2),
+    Seg(74.9, 87.0, 'lie', 'at', loop=False, rate=1.0, at=HB2),
+    Seg(87.0, 99.0, 'idle', 'at', at=(HB2[0], HB2[1], heading_to(HB2, (89.8, -32.0)))),   # gets up, faces Arjun / the camera
 ]
 
 
@@ -201,13 +202,14 @@ def bear_state(t):
     elif T_ARRIVE <= t < 61.5: head = [(56.0, (0, 0)), (56.6, (15, 20)), (57.6, (15, -20)), (58.8, (10, 10)), (60.0, (5, 0)), (61.5, (0, 0))]
     elif 66.17 <= t < 68.9: head = [(66.17, (0, 0)), (66.6, (18, 0)), (68.9, (18, 0))]
     elif 68.9 <= t < 69.3: head = [(68.9, (18, 0)), (69.0, (30, -15)), (69.3, (5, 0))]          # flinch at the red burst
-    elif 86.8 <= t: head = [(86.8, (0, 0)), (87.4, (28, -35)), (90.0, (28, -35))]               # lifts its head, looks at you
     st['head'] = head
     jaw = [(23.2, 0), (23.45, 32), (23.75, 32), (24.0, 0)] if 23.2 <= t < 24.0 else []
+    if 15.7 <= t < 21.0: jaw = [(t, 20 + 9 * math.sin(math.tau * 1.6 * t))]                   # panting after the charge
+    elif 29.7 <= t < 30.6: jaw = [(29.7, 0), (29.85, 9), (30.4, 9), (30.6, 0)]               # sniffing, curious
     st['jaw'] = jaw
     ears = []
     if 0.5 <= t < 0.85: ears = [(0.5, 0), (0.62, 28), (0.85, 0)]                        # the one ear twitch
-    elif 29.9 <= t < 30.4: ears = [(29.9, 0), (30.05, -35), (30.4, -30)]               # snap forward
+    elif 29.55 <= t < 30.6: ears = [(29.55, 0), (29.7, -35), (30.6, -30)]              # snap forward (up by 29.8)
     elif 66.17 <= t < 69.6: ears = [(66.17, 0), (66.5, 40), (69.6, 40)]                # flat back: unsure
     else:
         ph = (t * 0.37) % 1.0                                                          # a flick every ~2.7 s
@@ -279,7 +281,7 @@ TRENCH_IN = (SH_DOOR[0] - 0.65, SH[1])
 EMERGE = (TRENCH_OUT[0] + 1.1, TRENCH_OUT[1])                 # where you come up out of the trench
 INSIDE = {'meera': (SH[0] - 0.75, SH[1] + 0.15), 'arjun': (SH[0], SH[1] + 0.15), 'sam': (SH[0] + 0.75, SH[1] + 0.15)}   # side by side for the cut-away camera
 LINE = {'arjun': TRENCH_OUT, 'meera': (TRENCH_OUT[0] + 0.1, TRENCH_OUT[1] + 1.0), 'sam': (TRENCH_OUT[0] + 0.1, TRENCH_OUT[1] - 1.0)}
-WATCHP = {'arjun': WATCH, 'meera': (WATCH[0] + 0.9, WATCH[1] - 0.9), 'sam': (WATCH[0] - 0.9, WATCH[1] + 1.0)}
+WATCHP = {'arjun': WATCH, 'meera': (WATCH[0] + 0.65, WATCH[1] - 0.6), 'sam': (WATCH[0] - 0.6, WATCH[1] + 0.7)}   # close: all 3 in s30
 CAM_DIR = (0.58, 0.81)                                         # Scene 10: the bear (HOLE2) -> Arjun -> camera
 H_CAM = math.degrees(math.atan2(CAM_DIR[1], CAM_DIR[0]))
 H_BEAR_FROM_WATCH = heading_to(WATCH, HOLE2)
@@ -305,8 +307,8 @@ ARJUN = [
     Seg(53.2, 53.9, 'walk', 'path', pts=[(TRENCH_IN[0] - 0.7, TRENCH_IN[1] - 1.0), (TRENCH_IN[0] - 0.25, TRENCH_IN[1] - 0.3), TRENCH_IN], v=1.6, acc=0.2, dec=0.2, stride=HWK),
     Seg(53.9, 54.5, 'crawl', 'path', pts=[TRENCH_IN, SH_DOOR], v=1.3, acc=0.1, dec=0.1, stride=HCR),
     Seg(54.5, 58.0, 'sit', 'at', at=(INSIDE['arjun'][0], INSIDE['arjun'][1], 90.0), z=0.5),
-    Seg(58.0, 58.95, 'crawl', 'path', pts=[EMERGE, TRENCH_OUT], v=1.3, acc=0.1, dec=0.15, stride=HCR),
-    Seg(58.95, 61.5, 'idle', 'at', at=(TRENCH_OUT[0], TRENCH_OUT[1], 180.0)),
+    Seg(58.0, 58.55, 'crawl', 'path', pts=[EMERGE, TRENCH_OUT], v=1.3, acc=0.1, dec=0.15, stride=HCR),
+    Seg(58.55, 61.5, 'idle', 'at', at=(TRENCH_OUT[0], TRENCH_OUT[1], 180.0)),     # up by 58.8: the stretch reads standing
 ]
 ARJUN_RUN = Seg(61.5, 70.0, 'run', 'path', pts=[TRENCH_OUT, (TRENCH_OUT[0] - 0.8, TRENCH_OUT[1] - 4.0), (TRENCH_OUT[0] - 2.5, TRENCH_OUT[1] - 14.0)],
                 v=HRNV, acc=0.35, dec=0.3, stride=HRN, fit=False)
@@ -382,13 +384,13 @@ def _acting(name, t, ts):
                 (35.6, 'rest'), (36.35, 'carry'), (37.2, 'stir'), (38.0, 'carry'), (38.5, 'rest'), (38.9, 'thumbs'),
                 (40.0, 'rest'), (40.45, 'mouth'), (40.7, 'phone'), (42.2, 'hand_look'), (45.0, 'hand_look'), (46.9, 'rest'), (47.4, 'thumbs'),
                 (48.0, 'shiver'), (50.0, 'rest'), (54.5, 'rest'),
-                (58.6, 'stretch'), (59.15, 'rest'), (63.8, 'rest')]
+                (58.75, 'stretch'), (59.55, 'stretch'), (59.8, 'rest'), (63.8, 'rest')]
         if 61.5 <= t < 63.8: pose = [(61.5, 'rest')]
         pose += [(64.4, 'shout'), (65.0, 'rest')] + _clap(65.3, 67.4) + [(67.45, 'aim'), (68.6, 'aim'), (69.6, 'rest'), (70.5, 'high_five'), (71.2, 'rest'),
-                                                                        (72.0, 'bino'), (76.0, 'rest'), (82.6, 'stretch'), (83.4, 'rest'), (86.0, 'point')]
+                                                                        (72.0, 'bino'), (76.0, 'carry'), (82.0, 'rest'), (82.6, 'stretch'), (83.4, 'rest'), (86.0, 'point')]
         if t < 35.6: pose = [(32.0, 'rub'), (32.5, 'pour'), (33.0, 'stir'), (33.5, 'rest')]
         head = [(40.0, (0, 0)), (40.2, (25, 0)), (40.9, (0, 0)), (42.2, (0, 0)), (42.4, (-25, 10)), (45.0, (-25, 10)), (45.2, (0, 0)),
-                (59.2, (0, 0)), (59.35, (-30, 0)), (59.8, (-30, 0)), (60.0, (8, 0)), (64.3, (0, 0)), (64.45, (0, 70)), (64.9, (0, 70)), (65.1, (0, 0)),
+                (58.7, (0, 0)), (58.9, (15, 0)), (59.55, (15, 0)), (59.8, (-30, 0)), (60.3, (-30, 0)), (60.5, (8, 0)), (64.3, (0, 0)), (64.45, (0, 70)), (64.9, (0, 70)), (65.1, (0, 0)),
                 (72.0, (5, 0))]
         if t < 35.6: head = [(33.5, (0, 0)), (33.7, (15, 0)), (34.4, (15, 0))]
         return face, pose, head
@@ -398,7 +400,7 @@ def _acting(name, t, ts):
             (58.0, 'sleepy'), (out_t, 'scared'), (out_t + 0.7, 'brave'), (69.0, 'wonder'), (69.8, 'relief'), (70.4, 'happy'),
             (72.0, 'proud' if name == 'meera' else 'happy')]
     pose = [(48.0, 'shiver'), (50.0, 'rest')] + _clap(out_t + 1.95, 67.4) + [(67.45, 'rest'), (70.5, 'high_five'), (71.2, 'rest'),
-                                                                    (72.0, 'write' if name == 'meera' else 'rest')]
+                                                                    (72.0, 'write' if name == 'meera' else 'pour')]
     return face, pose, []
 
 
@@ -442,11 +444,12 @@ def cam_spec(shot, t, P):
     n, a, b = shot_of(t); u = _u(t, a, b)
     bx, by = P['bear'][0], P['bear'][1]; bh = P['bear_head']; bhd = P['bear_h']
     ar = P['arjun']; ah = P['arjun_head']
-    if shot == 's01':                                    # low, beside and a little in front of its face: eye + hole read
-        sn = P['bear_snout']; n = math.hypot(sn[0], sn[1]) or 1.0; fx, fy = sn[0] / n, sn[1] / n; sx, sy = -fy, fx
-        sg = 1.0 if (0.35 - bh[0]) * sx + (2.7 - bh[1]) * sy >= 0 else -1.0
-        d = A.lerp(2.0, 1.8, u)                         # eye level, front-side of the snout: eye, nose, the hole
-        return (bh[0] + fx * d * 1.2 + sx * sg * d * 0.8, bh[1] + fy * d * 1.2 + sy * sg * d * 0.8, 0.45), (bh[0] + fx * 0.3, bh[1] + fy * 0.3, bh[2] - 0.05), 45
+    if shot == 's01':                                    # front 3/4 just above the near eye: the eye face-on + the hole
+        e, n, sn = Vector(P['bear_eye']), Vector(P['bear_eye_out']), Vector(P['bear_snout'])
+        v = Vector((n.x, n.y, 0)).normalized() * 0.55 + Vector((sn.x, sn.y, 0)).normalized() * 0.75 + Vector((0, 0, 0.32))
+        v.normalize(); hole = Vector((HOLE1[0], HOLE1[1], 0.0)); mid = e.lerp(hole, 0.42)
+        d = A.lerp(2.7, 2.5, u)
+        return tuple(mid + v * d), tuple(mid), 30
     if shot == 's02': return (-14.0, 11.0, 2.0), (-1.0, 0.0, 0.4), 28
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
@@ -460,8 +463,9 @@ def cam_spec(shot, t, P):
     if shot == 's06':                                    # straight down, all 5 holes + the bear in the frame
         xs = [h[0] for h in HOLES] + [bx]; ys = [h[1] for h in HOLES] + [by]
         cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        z = max((max(xs) - min(xs)) / 2 + 0.8, ((max(ys) - min(ys)) / 2 + 0.8) * 0.5625) * 28 / 10.125
-        return (cx, cy - 0.01, A.lerp(z, z * 0.92, u)), (cx, cy, 0.0), 28
+        # turned 90 deg (the long x spread runs up the tall frame) + 20 mm: ~55% of the old crane height
+        z = max(((max(ys) - min(ys)) / 2 + 1.2) / 0.5625, (max(xs) - min(xs)) / 2 + 1.2) * 20 / 18
+        return (cx - 0.01, cy, A.lerp(z, z * 0.95, u)), (cx, cy, 0.0), 20
     if shot == 's07':
         ang = math.radians(-50 + 12 * u)
         return (0.3 + 4.8 * math.cos(ang), 0.9 + 4.8 * math.sin(ang), 1.0), (0.35, 0.9, 0.4), 24
@@ -524,17 +528,22 @@ def cam_spec(shot, t, P):
         else: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 5.0), (SH[0] - 5.6, SH[1] - 2.6, 0.5), _u(t, 52.4, 53.4))
         return loc, (SH[0] - 1.4, SH[1] - 0.2, 0.9), 24
     if shot == 's23': return (SH[0] - 1.9, SH[1] + A.lerp(7.8, 7.3, u), 1.3), (SH[0] - 1.9, SH[1], 0.55), 22   # the whole cut-away   # dome + trench
-    if shot == 's24a': return (TRENCH_OUT[0] - 2.2, TRENCH_OUT[1] - 2.8, 2.3), (ar[0] + 0.3, ar[1], 0.5), 35
+    if shot == 's24a': return (TRENCH_OUT[0] - 2.6, TRENCH_OUT[1] - 2.6, 1.6), (ar[0] + 0.3, ar[1], 0.95), 35
     if shot == 's24b':
         f = ahead((ah[0], ah[1]), P['arjun_h'], A.lerp(1.15, 0.95, u))
         return (f[0], f[1] + 0.12, ah[2] + 0.05), ah, 50
     if shot == 's25': return _over_shoulder(ar, (bh[0], bh[1], bh[2] - 0.2), back=2.4, side=0.4, z=1.9), (bh[0], bh[1], bh[2] - 0.2), 40
     if shot == 's26':
-        # low, behind and beside the galloping bear: the bear big in front, Arjun running away ahead of it (both in frame)
-        # long lens AHEAD of the runner looking back: Arjun big, running at us; the galloping bear behind, beside him
+        # front 3/4 of Arjun running (his panicked face), the galloping bear behind him on the other side of the frame
+        hr = math.radians(P['arjun_h']); hx, hy = math.cos(hr), math.sin(hr)
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        c = (ar[0] + ux * 4.2 - uy * 0.45, ar[1] + uy * 4.2 + ux * 0.45, 1.3)
-        return c, (ar[0] - ux * 5.0 - uy * 0.2, ar[1] - uy * 5.0 + ux * 0.2, 0.9), 50
+        vx, vy = ux * 0.85 + hx * 0.5, uy * 0.85 + hy * 0.5; vn = math.hypot(vx, vy) or 1.0; vx, vy = vx / vn, vy / vn
+        c = (ar[0] + vx * 3.4, ar[1] + vy * 3.4, 1.25)
+        aa = math.atan2(ar[1] - c[1], ar[0] - c[0]); ab = math.atan2(by - c[1], bx - c[0])
+        if ab - aa > math.pi: ab -= math.tau
+        if aa - ab > math.pi: ab += math.tau
+        am = aa * 0.55 + ab * 0.45
+        return c, (c[0] + math.cos(am) * 8.0, c[1] + math.sin(am) * 8.0, 0.95), 30
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -551,7 +560,8 @@ def cam_spec(shot, t, P):
     if shot == 's30':
         # front 3/4 of the three (faces, binoculars lowered, notebook, flare gun); the bear is revealed in s31 (crane up)
         ang = math.radians(H_BEAR_FROM_WATCH + 30 + 6 * u)
-        return (WATCH[0] + 4.2 * math.cos(ang), WATCH[1] + 4.2 * math.sin(ang), 1.55), (WATCH[0], WATCH[1], 1.05), 30
+        gx = sum(p[0] for p in WATCHP.values()) / 3; gy = sum(p[1] for p in WATCHP.values()) / 3   # the group's centre
+        return (gx + 4.0 * math.cos(ang), gy + 4.0 * math.sin(ang), 1.45), (gx, gy, 0.9), 26
     if shot == 's31': return _lerp3((82.4, -45.02, 30.0), (82.4, -45.02, 70.0), u), (82.4, -45.0, 0.0), 18
     if shot == 's32':
         return (ar[0] + CAM_DIR[0] * A.lerp(3.6, 3.0, u), ar[1] + CAM_DIR[1] * A.lerp(3.6, 3.0, u), 1.25), (ar[0], ar[1], 1.0), 35
@@ -561,7 +571,8 @@ def cam_spec(shot, t, P):
         a0 = (ah[0] - lx * 0.18, ah[1] - ly * 0.18, ah[2] - 0.2)   # framed toward his pointing hand (screen left)
         kk = A.smooth(k)                                    # 'rack to the bear behind': push past his shoulder onto
         tgt = _lerp3(a0, (bh[0], bh[1], bh[2] + 0.35), kk)   # the far bear (35 m) so its lifted face reads on a phone
-        return (ar[0] + CAM_DIR[0] * 2.7 + lx * 0.42, ar[1] + CAM_DIR[1] * 2.7 + ly * 0.42, 1.45), tgt, A.lerp(50, 190, kk)
+        lo = A.lerp(0.42, 1.5, kk)                          # he steps out of the rack: no giant red blob, the bear is the subject
+        return (ar[0] + CAM_DIR[0] * 2.7 + lx * lo, ar[1] + CAM_DIR[1] * 2.7 + ly * lo, 1.45), tgt, A.lerp(50, 280, kk)
     return (0, -10, 2), (0, 0, 0), 35
 
 
@@ -656,18 +667,15 @@ def apply(shot, t):
     _keys_rot(bear, _bones('bear', 'jaw'), t, bs['jaw'])
     _keys_rot(bear, _bones('bear', 'ear_l'), t, bs['ears']); _keys_rot(bear, _bones('bear', 'ear_r'), t, bs['ears'])
     # world-space head aim on top of the clip: s14a wakes up (head lifts upright, turns to us), s33 looks at the camera
-    if 29.55 <= t < 31.0:
-        hr = math.radians(bs['h']); fp = O['F_bear']['root'].matrix_world.translation
-        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (fp.x + math.cos(hr) * 3, fp.y + math.sin(hr) * 3, fp.z + 0.1),
-                   A.smooth((t - 29.55) / 0.2) * (1 - A.smooth((t - 30.6) / 0.4)), SNOUT_LOCAL)
-    if t >= 86.8:
-        ha = human_state('arjun', t); kn = A.smooth((t - 86.8) / 0.6)
-        nb = A.bone_world(bear, _bones('bear', 'head')); cx, cy = ha['x'] + CAM_DIR[0] * 2.7 - nb[0], ha['y'] + CAM_DIR[1] * 2.7 - nb[1]
-        cn = math.hypot(cx, cy) or 1.0
-        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (nb[0] + cx / cn, nb[1] + cy / cn, nb[2] + 0.03), kn, SNOUT_LOCAL)
-        # (snout level toward the camera; aiming it higher, or turning the neck, tipped the face down into the ice)
     O['F_bear']['wrinkle'] = A.keys_value(t, [(29.55, 0.0), (29.75, 1.0), (30.4, 1.0), (30.6, 0.0)]) if 29.55 <= t < 30.6 else 0.0
     A.face(O['F_bear'], t, BEAR_FACE, seed=7)
+    jv = A.keys_value(t, bs['jaw']) if bs['jaw'] else 0.0      # the red mouth + tongue only while the mouth is open
+    mo = jv > 4 or bs['seg'] in ('attack', 'attack2', 'eat') or t >= 87.0
+    for k in ('mouth_in', 'tongue'):
+        if k in O['F_bear']['parts']: O['F_bear']['parts'][k].hide_render = not mo
+    for nm in ('fox', 'seal'):                                  # their mouths stay closed (lip line only)
+        for k in ('mouth_in', 'tongue'):
+            if k in O['F_' + nm]['parts']: O['F_' + nm]['parts'][k].hide_render = True
     A.snow_pile_level(O['pile'], t, PILE)
     A.xray(O['X'], t, 16.4, 19.4)
 
@@ -725,10 +733,13 @@ def apply(shot, t):
     if k_ is not None:
         ab.material_slots[k_].material = T.MAT.get('arjun_skin' if 40.5 <= t < 46.9 else 'arjun_mitten_r') or ab.material_slots[k_].material
     O['scarf'].hide_render = not (47.2 <= t < 48.0)      # mask over the mouth only in s20b, then down on the neck
-    O['scarf_neck'].hide_render = t < 48.0
+    bpy.context.view_layer.update()                    # the neck ring never covers the mouth: hidden while the head tips forward
+    O['scarf_neck'].hide_render = t < 48.0 or O['F_arjun']['root'].matrix_world.col[0].z < -0.17
     O['phone'].hide_render = not (40.75 <= t < 42.4)
-    O['flaregun'].hide_render = not (67.3 <= t < 72.0)
-    O['notebook'].hide_render = not (72.0 <= t < 79.0)
+    for o in [O['flaregun']] + list(O['flaregun'].children): o.hide_render = not (67.3 <= t < 72.0)
+    for o in [O['flaregun_sam']] + list(O['flaregun_sam'].children): o.hide_render = not (72.0 <= t < 82.0)
+    sp = WATCHP['sam']; O['bag'].location = (sp[0] - 0.1, sp[1] + 0.45, 0.15) if 72.0 <= t < 82.0 else (0, 0, -50)
+    for o in [O['notebook']] + list(O['notebook'].children): o.hide_render = not (72.0 <= t < 79.0)
     tk = A.smooth((t - 42.6) / 0.5) if 42.6 <= t < 46.9 else 0.0       # fingertips turn white
     for o in O['tips']: o.hide_render = tk < 0.05; o.scale = (max(tk, 1e-3),) * 3
     if shot in ('s32', 's33'):                         # the camp sleds intruded at the frame edge there
@@ -762,7 +773,7 @@ def apply(shot, t):
     bh = A.bone_world(bear, _bones('bear', 'head'))
     sn = bear_snout()                                   # out of the real nose tip (not ahead of the body heading)
     A.puffs(O['breath_bear'], t, (bh[0] + sn[0] * 0.62, bh[1] + sn[1] * 0.62, max(0.06, bh[2] + sn[2] * 0.62)),
-            shot in ('s04a', 's12', 's25', 's29'), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0))
+            shot in ('s04a', 's12', 's25'), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0))
     ah = A.bone_world(H['arjun'], _bones('human', 'head'))
     A.puffs(O['breath_h'], t, (ah[0] + math.cos(math.radians(hs_a['h'])) * 0.2, ah[1] + math.sin(math.radians(hs_a['h'])) * 0.2, ah[2] - 0.1),
             shot in ('s18', 's20b', 's24b', 's25', 's27'), rise=0.12, spread=0.08, life=1.6)
@@ -770,6 +781,7 @@ def apply(shot, t):
     for i, o in enumerate(W['holes']):
         k = 1.0
         if shot == 's06' and (i // 2) >= 1: k = max(1e-3, M.back_out((t - (8.2 + 0.06 * (i // 2))) / 0.12)) if t >= 8.2 + 0.06 * (i // 2) else 1e-3
+        if shot == 's06': k *= 2.0                      # top view: holes drawn twice as big so they read on a phone
         o.scale = (k, k, 1)
     dash_on = shot == 's06' and t >= 8.3              # all 5 holes, the dashes and the seal icon are in by 8.5 s
     for d in O['dashes'].children: d.hide_render = not (dash_on and ((t - 8.3) * 250 > d['u']))
@@ -806,6 +818,8 @@ def apply(shot, t):
     A.show(SHd['bench'], t >= 51.0)
     M.grow(SHd['trench'], t, E['trench'], axis='xyz', dur=0.35) if t >= 50.0 else A.show(SHd['trench'], False)
     for nm in ('trench_wallA', 'trench_wallB'): O[nm].hide_render = t < E['trench']
+    for o in bpy.data.objects:                         # s20a: the sky-stage clouds read as stray white blobs at the edges
+        if o.name.startswith('sky_layers_cl'): o.hide_render = shot == 's20a'
     if shot == 's23': O['trench_wallA'].hide_render = True          # cut-away: the near trench wall is cut off too
     air_on = shot == 's23'
     A.show(O['air'], air_on); A.show(O['therm_out'], air_on); A.show(O['therm_in'], air_on)
@@ -827,7 +841,7 @@ def apply(shot, t):
         for i, c in enumerate(sorted(ring.children, key=lambda o: o.name)):
             a_ = math.radians(180 - i * 45)                  # an ARCH in the camera's view plane around his head and
             lx, ly = -CAM_DIR[1], CAM_DIR[0]                  # shoulders (the ring had one icon right in front of his chest)
-            c.location = (lx * math.cos(a_) * 0.85 + CAM_DIR[0] * 0.2, ly * math.cos(a_) * 0.85 + CAM_DIR[1] * 0.2, math.sin(a_) * 0.85 + 0.05)
+            c.location = (lx * math.cos(a_) * 0.6 + CAM_DIR[0] * 0.2, ly * math.cos(a_) * 0.6 + CAM_DIR[1] * 0.2, math.sin(a_) * 0.85 + 0.05)   # narrower: no card cut by the frame
             c.rotation_euler = (0, 0, math.radians(H_CAM + 90 + 8 * math.sin(t * 1.5 + i)))   # card faces the camera
             M.pop(c, t, 83.2 + 0.25 * i)
     else: A.show(ring, False)
@@ -844,5 +858,8 @@ def apply(shot, t):
     fm = O['F_bear']['root'].matrix_world                # the bear's FACE frame (the head turns away from the body heading)
     P['bear_face'] = tuple(fm.translation); P['bear_face_fw'] = tuple(fm.col[0][:3])
     P['bear_snout'] = bear_snout()
+    FP = O['F_bear']['parts']; fc = fm.translation      # the near (upper) eye and its outward direction
+    ey = max((FP['eyeL'], FP['eyeR']), key=lambda o: o.matrix_world.translation.z)
+    P['bear_eye'] = tuple(ey.matrix_world.translation); P['bear_eye_out'] = tuple((ey.matrix_world.translation - fc).normalized())
     loc, tgt, lens = cam_spec(shot, t, P)
     T.look(cam, loc, tgt, lens)

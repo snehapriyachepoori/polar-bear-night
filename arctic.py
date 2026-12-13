@@ -501,7 +501,7 @@ def parka_shell(root, body, arm, vp, gname, parka, puff=0.07):
 
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
              mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None, inset=0.05, eye_depth=0.55,
-             side_eyes=0.0):
+             side_eyes=0.0, eye_scale=1.0, nose=None):
     """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
     A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
     Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
@@ -529,12 +529,19 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     pale = emit_mat('face_pale', (0.72, 0.86, 1.0), 1.0, 0.45); brow_m = _fm(name + '_brow', brow)
     mouth_m = _fm('face_mouth', (0.45, 0.10, 0.14)); sweat_m = _fm('face_sweat', (0.62, 0.86, 1.0))
     disc = (0, math.pi / 2, 0)                          # cylinder axis (local Z) -> forward
+    es = eye_scale; F_es = es
+    if not mouths:                                      # animals: pure white sclera (a toon white shaded lilac), black pupil
+        white = emit_mat('face_white_pure', (1, 1, 1)); black = emit_mat('face_black_pure', (0.02, 0.02, 0.03))
+    pr = 0.14 if mouths else 0.19                      # animals: a big black pupil
     for s, tag in ((1, 'L'), (-1, 'R')):
-        P['eye' + tag] = sphere(f'{name}_eye{tag}', r * 0.30, (r * 0.80, s * r * 0.36, r * 0.12), white, fr, (0.55, 0.92, 1.18), 20)
-        p = sphere(f'{name}_pup{tag}', r * 0.14, (r * 0.97, s * r * 0.36, r * 0.12), black, fr, (0.4, 1, 1), 14); P['pup' + tag] = p
-        P['hl' + tag] = sphere(f'{name}_hl{tag}', r * 0.045, (r * 1.02, s * r * 0.31, r * 0.19), _fm('face_hl', (1, 1, 1)), fr, (0.5, 1, 1), 8)
-        P['lid' + tag] = sphere(f'{name}_lid{tag}', r * 0.32, (r * 0.81, s * r * 0.36, r * 0.12), skin_m, fr, (0.6, 0.95, 1.2), 20)
-        b = box(f'{name}_brow{tag}', (r * 0.06, r * 0.34, r * 0.07), (r * 0.92, s * r * 0.36, r * 0.52), brow_m, fr); b['s'] = s
+        P['eye' + tag] = sphere(f'{name}_eye{tag}', r * 0.30 * es, (r * 0.80, s * r * 0.36, r * 0.12), white, fr, (0.55, 0.92, 1.18), 20)
+        p = sphere(f'{name}_pup{tag}', r * pr * es, (r * 0.97, s * r * 0.36, r * 0.12), black, fr, (0.4, 1, 1), 14); P['pup' + tag] = p
+        P['hl' + tag] = sphere(f'{name}_hl{tag}', r * 0.05 * es, (r * 1.02, s * r * 0.31, r * 0.19), emit_mat('face_hl_pure', (1, 1, 1)), fr, (0.5, 1, 1), 8)
+        P['lid' + tag] = sphere(f'{name}_lid{tag}', r * 0.32 * es, (r * 0.81, s * r * 0.36, r * 0.12), skin_m, fr, (0.6, 0.95, 1.2), 20)
+        bt = 1.0 if mouths else 1.8                     # animals: a thick dark brow stroke, readable in profile
+        b = box(f'{name}_brow{tag}', (r * 0.06 * bt, r * 0.34 * es, r * 0.07 * bt), (r * 0.92, s * r * 0.36, r * 0.52), brow_m, fr); b['s'] = s
+        if not mouths:                                  # dark-grey eyelid line over the top of the eye
+            P['lln' + tag] = sphere(f'{name}_lln{tag}', r * 0.31 * es, (r * 0.80, s * r * 0.36, r * 0.12), _fm('face_lidline', (0.22, 0.22, 0.26)), fr, (0.3, 0.98, 0.16), 16)
         P['brow' + tag] = b
         bl = cyl(f'{name}_blush{tag}', r * 0.17, r * 0.01, (r * 0.93, s * r * 0.56, -r * 0.22), blush, fr, disc, 16); P['blush' + tag] = bl
     P['pale'] = sphere(f'{name}_pale', r * 1.04, (0, 0, r * 0.1), pale, fr, (1.0, 1.0, 1.05), 20)
@@ -544,9 +551,11 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     if not mouths:                                      # animals: nose-wrinkle strokes on the snout bridge (shown by anim)
         for i in range(3):
             P[f'wrk{i}'] = box(f'{name}_wrk{i}', (r * 0.05, r * 0.42, r * 0.045), (r * (1.15 + 0.2 * i), 0, r * 0.3), brow_m, fr)
+    F['es'] = F_es
     F['inset'] = inset; F['side'] = side_eyes        # animals: eyes on the SIDES of the head (seen in profile and 3/4)
     for tag in 'LR': P['eye' + tag].scale.x = eye_depth          # animals: flatter eyes that stay inside the silhouette
     if body is not None: _snap_face(F, body, mw)
+    if body is not None and not mouths: _muzzle(F, body, mw, nose)
     for o in P.values(): o.visible_shadow = False
     T.noink(P['pale'], P['blushL'], P['blushR'], P['hlL'], P['hlR'])
     arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
@@ -574,12 +583,13 @@ def _snap_face(F, body, mw):
             if hit[0] is None: continue
             hp = Mi @ hit[0]
             c = hp - d * F.get('inset', 0.05) * r
-            for k in ('eye', 'lid'):
-                P[k + tag].location = c; P[k + tag].rotation_euler = (0, 0, sg * a)
-            front = c + d * r * 0.30 * P['eye' + tag].scale.x
+            for k in ('eye', 'lid', 'lln'):
+                if k + tag in P: P[k + tag].location = c; P[k + tag].rotation_euler = (0, 0, sg * a)
+            if 'lln' + tag in P: P['lln' + tag].location = c + Vector((0, 0, 0.27 * r * F.get('es', 1.0)))
+            front = c + d * r * 0.30 * F.get('es', 1.0) * P['eye' + tag].scale.x
             P['pup' + tag].location = front - d * 0.03 * r; P['pup' + tag].rotation_euler = (0, 0, sg * a)
             P['hl' + tag].location = front + d * 0.005 * r + Vector((0, 0, 0.07 * r)); P['hl' + tag].rotation_euler = (0, 0, sg * a)
-            b = P['brow' + tag]; b.location = hp + d * 0.05 * r + Vector((0, 0, 0.36 * r)); b.rotation_euler = (0, 0, sg * a)
+            b = P['brow' + tag]; b.location = hp + d * 0.05 * r + Vector((0, 0, (0.36 + 0.2 * (F.get('es', 1.0) - 1)) * r)); b.rotation_euler = (0, 0, sg * a)
     for i in range(3):                                 # wrinkle strokes ON the top of the snout (ray straight down)
         o = P.get(f'wrk{i}')
         if o is None: continue
@@ -602,6 +612,49 @@ def _snap_face(F, body, mw):
     o = P['sweat']; xs = surf(o.location.y, o.location.z)
     if xs is not None: o.location.x = xs + 0.05 * r
     bpy.context.view_layer.update()
+
+
+def _muzzle(F, body, mw, nose_scale=None):
+    """Animals: a big glossy black nose at the snout tip (+ white highlight), a black lip line along the snout and a
+    dark-red mouth inside + pink tongue that show when the jaw opens. Rest pose: the model faces +X."""
+    from mathutils.bvhtree import BVHTree
+    me = body.data; vs = [body.matrix_world @ v.co for v in me.vertices]
+    tree = BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in me.polygons])
+    P = F['parts']; r = F['r']; fr = F['root']; Mi = mw.inverted(); c = mw.translation
+    near = [v for v in vs if (v - c).length < 4.5 * r and v.z > c.z - 2.2 * r]
+    if not near: return
+    tip = max(near, key=lambda v: v.x + 0.35 * v.z)     # the front-top of the snout = the nose
+    ns = nose_scale or 1.0
+    blk = T.toon('animal_nose', (0.06, 0.06, 0.08), shade=0.6)
+    nose = sphere(F['name'] + '_nose', r * 0.2 * ns, Mi @ (tip + Vector((-0.06 * r * ns, 0, 0))), blk, fr, (0.85, 1.25, 0.85), 16)
+    nose.rotation_euler = Mi.to_euler(); P['nose'] = nose
+    hl = sphere(F['name'] + '_nosehl', r * 0.05 * ns, Mi @ (tip + Vector((0.08 * r * ns, 0.04 * r, 0.1 * r * ns))), emit_mat('face_hl_pure', (1, 1, 1)), fr, (0.6, 1, 0.6), 8)
+    P['nosehl'] = hl
+    # the mouth line: from under the nose back along both sides (rays from the side onto the snout surface)
+    lip_m = T.toon('animal_lip', (0.05, 0.05, 0.07), shade=0.7)
+    mz = tip.z - 0.55 * r
+    pts = []
+    for sg in (1, -1):
+        side = []
+        for k in range(7):
+            x = tip.x - 0.12 * r - k * 0.17 * r; z = mz + (k * 0.02 * r if k < 5 else 0.1 * r - (k - 4) * 0.04 * r)
+            o = Vector((x, c.y + sg * 6 * r, z)); h = tree.ray_cast(o, Vector((0, -sg, 0)), 12 * r)
+            if h[0] is not None: side.append(h[0] + Vector((0, sg * 0.015 * r, 0)))
+        pts.append(side)
+    if pts[0] and pts[1]:
+        h = tree.ray_cast(Vector((tip.x + 4 * r, c.y, mz)), Vector((-1, 0, 0)), 8 * r)
+        front = [h[0] + Vector((0.015 * r, 0, 0))] if h[0] is not None else []
+        line = list(reversed(pts[0])) + front + pts[1]
+        cu = bpy.data.curves.new(F['name'] + '_lip', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.028 * r; cu.bevel_resolution = 2
+        sp = cu.splines.new('POLY'); sp.points.add(len(line) - 1)
+        for i, p in enumerate(line): q = Mi @ p; sp.points[i].co = (q.x, q.y, q.z, 1)
+        ob = _link(bpy.data.objects.new(F['name'] + '_lip', cu)); ob.data.materials.append(lip_m); ob.parent = fr
+        P['lip'] = ob
+    # inside of the mouth: dark red, with a pink tongue (hidden inside the closed muzzle)
+    mc = Vector((tip.x - 1.05 * r, c.y, mz - 0.05 * r))
+    P['mouth_in'] = sphere(F['name'] + '_mouthin', r * 0.5, Mi @ mc, T.toon('animal_mouth', (0.45, 0.06, 0.1), shade=0.8), fr, (0.85, 0.34, 0.18), 14)
+    P['tongue'] = sphere(F['name'] + '_tongue', r * 0.36, Mi @ (mc + Vector((0.05 * r, 0, -0.06 * r))), T.toon('animal_tongue', (0.95, 0.5, 0.58), shade=0.8), fr, (1.0, 0.5, 0.18), 12)
+    T.noink(*[o for o in (P['mouth_in'], P['tongue'], hl, P.get('lip')) if o is not None])
 
 
 def _mouth_mesh(name, shape, r, m, parent, loc):
@@ -644,7 +697,7 @@ def face(F, t, keys, seed=0, talk=None):
         lid = P['lid' + tag]                           # skin lid slides down from the top as the eye closes
         lid.hide_render = eye > 0.97
         lid.scale = (0.6, 0.95, max(0.05, 1.2 * (1 - eye)))
-        lid.delta_location = (0, 0, r * 0.32 * 1.2 * eye)
+        lid.delta_location = (0, 0, r * 0.32 * 1.2 * eye * F.get('es', 1.0))
         s = e['pupil']; pup = P['pup' + tag]
         pup.scale = (0.4, s, s)
         pup.hide_render = P['hl' + tag].hide_render = eye < 0.15
@@ -724,21 +777,25 @@ def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), s
     for i, ((x0, y0), (x1, y1), w) in enumerate(leads):
         L = math.dist((x0, y0), (x1, y1)); a = math.atan2(y1 - y0, x1 - x0)
         b = box(f'lead{i}', (L, w, 0.04), ((x0 + x1) / 2, (y0 + y1) / 2, 0.0), sea, rot=(0, 0, a)); T.noink(b)
+    iceb = T.toon('ice_block', (0.74, 0.94, 0.97), shade=0.86, shade_tint=(0.94, 1.0, 1.02))   # pale cyan, not lavender
     for i, ((x0, y0), (x1, y1), hgt) in enumerate(ridges):
         n = int(math.dist((x0, y0), (x1, y1)) / 1.4)
         for j in range(n):
             u = j / max(1, n - 1); x = lerp(x0, x1, u) + R.uniform(-0.6, 0.6); y = lerp(y0, y1, u) + R.uniform(-0.6, 0.6)
             s = R.uniform(0.6, 1.0) * hgt
-            blk = box(f'ridge{i}_{j}', (R.uniform(1.0, 2.2), R.uniform(0.3, 0.6), s), (x, y, s * 0.3), ice if j % 2 else snow,
+            blk = box(f'ridge{i}_{j}', (R.uniform(1.0, 2.2), R.uniform(0.3, 0.6), s), (x, y, s * 0.3), iceb if j % 2 else snow,
                       rot=(R.uniform(-0.5, 0.5), R.uniform(-0.6, 0.6), R.uniform(0, math.pi)))
             T.ink(blk, 0.01)
     # far horizon: low ice cliffs and bergs all around so no shot ever sees an edge
     for i in range(26):
         a = i / 26 * math.tau + R.uniform(-0.05, 0.05); d = size * 0.42
         hgt = R.uniform(2, 7)
-        b = box(f'horizon{i}', (R.uniform(14, 28), R.uniform(6, 12), hgt), (math.cos(a) * d, math.sin(a) * d, hgt * 0.4), ice,
+        bw, bd = R.uniform(14, 28), R.uniform(6, 12)
+        b = box(f'horizon{i}', (bw, bd, hgt), (math.cos(a) * d, math.sin(a) * d, hgt * 0.4), iceb,
                 rot=(0, 0, a + R.uniform(-0.3, 0.3)))
         b.visible_shadow = False
+        tp = box(f'horizon{i}_top', (bw * 1.01, bd * 1.01, 0.12), (0, 0, hgt / 2), T.toon('snow_top', (0.98, 0.99, 1.0), shade=0.95), b)
+        tp.visible_shadow = False
     return W
 
 
@@ -983,33 +1040,95 @@ def wobble(o, t, amp=(4, 3, 0.03), hz=2.3, on=True):
 
 
 # ================================================================== props
-def tent(name, loc, col=(1.0, 0.62, 0.15), heading=0.0):
+PAL = dict(orange=(0.949, 0.549, 0.157), teal=(0.122, 0.639, 0.604), mustard=(0.949, 0.761, 0.188), navy=(0.149, 0.196, 0.302),
+           wood=(0.541, 0.353, 0.231), steel=(0.604, 0.647, 0.694))     # the fixed prop palette (2-tone toon + ink)
+
+
+def _arc(name, pts, rad, m, parent):
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = rad; cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+    for i, p in enumerate(pts): sp.points[i].co = (*p, 1)
+    o = _link(bpy.data.objects.new(name, cu)); o.data.materials.append(m); o.parent = parent; return o
+
+
+def tent(name, loc, col=PAL['orange'], heading=0.0):
     """Small dome tent (orange), door on the +X side, glowing inside at night (tent_glow())."""
     g = empty(name, loc); g.rotation_euler = (0, 0, math.radians(heading))
-    m = T.toon(name + '_m', col); dark = T.toon(name + '_door', (0.35, 0.18, 0.08))
+    m = T.toon(name + '_m', col); dark = T.toon(name + '_door', (0.62, 0.28, 0.08))
     body = sphere(name + '_body', 1.0, (0, 0, 0), m, g, seg=24, scale=(1.3, 1.1, 0.95))
     T.ink(body, 0.01)
-    door = sphere(name + '_dooro', 0.45, (1.2, 0, 0.3), dark, g, seg=16, scale=(0.15, 1, 1.2))
-    glow = sphere(name + '_glow', 1.02, (0, 0, 0), emit_mat(name + '_glowm', (1.0, 0.72, 0.3), 2.5, 0.5), g, seg=24, scale=(1.3, 1.1, 0.95))
+    door = sphere(name + '_dooro', 0.5, (1.2, 0, 0.3), dark, g, seg=16, scale=(0.15, 1, 1.25)); T.ink(door, 0.006)
+    pole = T.toon(name + '_pole', PAL['navy'])
+    for k, ps in enumerate((math.radians(40), math.radians(-40))):     # 2 crossing poles over the dome
+        pts = []
+        for i in range(25):
+            ph = math.pi * i / 24; cx = math.cos(ph)
+            pts.append((1.3 * 1.02 * cx * math.cos(ps), 1.1 * 1.02 * cx * math.sin(ps), 0.95 * 1.02 * math.sin(ph)))
+        _arc(f'{name}_pole{k}', pts, 0.022, pole, g)
+    rope = T.toon('rope', (0.9, 0.9, 0.85))
+    for i, a in enumerate((0.6, 2.5, 3.8, 5.6)):         # guy lines from the dome to pegs in the snow
+        top = (math.cos(a) * 1.3 * 0.75, math.sin(a) * 1.1 * 0.75, 0.6); peg = (math.cos(a) * 2.1, math.sin(a) * 1.8, 0.02)
+        _arc(f'{name}_guy{i}', [top, peg], 0.008, rope, g)
+    glow = sphere(name + '_glow', 1.02, (0, 0, 0), emit_mat(name + '_glowm', (1.0, 0.55, 0.2), 1.6, 0.45), g, seg=24, scale=(1.3, 1.1, 0.95))
     glow.hide_render = True; T.noink(glow); O[name + '_glow'] = glow
-    for i, a in enumerate((0.6, 2.5, 3.8, 5.6)):
-        cyl(f'{name}_peg{i}', 0.012, 0.6, (math.cos(a) * 1.5, math.sin(a) * 1.3, 0.2), T.toon('rope', (0.9, 0.9, 0.85)), g, seg=6,
-            rot=(0.9 * math.sin(a), -0.9 * math.cos(a), 0))
     return g
 
 
 def stove(name, loc):
-    g = empty(name, loc); metal = T.toon('stove_m', (0.55, 0.58, 0.62)); pot = T.toon('pot_m', (0.75, 0.2, 0.18))
-    cyl(name + '_base', 0.12, 0.08, (0, 0, 0.04), metal, g); cyl(name + '_pot', 0.13, 0.14, (0, 0, 0.16), pot, g)
-    fl = cyl(name + '_flame', 0.05, 0.06, (0, 0, 0.09), emit_mat('flame', (0.35, 0.6, 1.0), 3.0), g, r2=0.0); T.noink(fl)
-    for o in g.children: T.ink(o, 0.004) if o.name != name + '_flame' else None
+    """small camp stove (steel, navy legs) with a blue-orange flame ring; a steel pot of yellow noodles + a fork on it"""
+    g = empty(name, loc); metal = T.toon('stove_m', PAL['steel']); pot = T.toon('pot_m', PAL['steel'], shade=0.66)
+    navy = T.toon('stove_leg', PAL['navy']); noodle = T.toon('noodle', PAL['mustard'])
+    cyl(name + '_base', 0.1, 0.05, (0, 0, 0.075), navy, g)
+    for i in range(3):
+        a = i * math.tau / 3; cyl(f'{name}_leg{i}', 0.012, 0.1, (math.cos(a) * 0.09, math.sin(a) * 0.09, 0.05), navy, g, seg=6)
+    rings = [torus(name + '_flameb', 0.075, 0.014, (0, 0, 0.115), emit_mat('flame', (0.35, 0.6, 1.0), 3.0), g),
+             torus(name + '_flameo', 0.05, 0.012, (0, 0, 0.125), emit_mat('flame_o', (1.0, 0.55, 0.15), 3.0), g)]
+    cyl(name + '_pot', 0.13, 0.14, (0, 0, 0.2), pot, g, seg=28)
+    for sg in (1, -1): box(f'{name}_handle{sg}', (0.06, 0.03, 0.02), (sg * 0.16, 0, 0.25), navy, g)
+    cyl(name + '_noodles', 0.118, 0.01, (0, 0, 0.268), noodle, g, seg=28)
+    for i in range(5):                                    # noodle loops at the rim
+        a = i * 1.3; torus(f'{name}_nl{i}', 0.035, 0.008, (math.cos(a) * 0.06, math.sin(a) * 0.06, 0.275), noodle, g)
+    fk = cyl(name + '_fork', 0.008, 0.22, (0.05, 0.02, 0.33), metal, g, rot=(0.0, 0.45, 0.3), seg=6)
+    lid = cyl(name + '_lid', 0.13, 0.012, (0.32, 0.05, 0.13), pot, g, rot=(0.0, -1.2, 0.0), seg=28)
+    cyl(name + '_lidknob', 0.02, 0.03, (0.0, 0.0, 0.02), navy, lid, seg=8)
+    for o in g.children_recursive:
+        if o not in rings and o.type == 'MESH': T.ink(o, 0.004)
+    T.noink(*rings)
     return g
 
 
 def food_box(name, loc):
     g = empty(name, loc)
-    T.ink(box(name + '_b', (0.6, 0.4, 0.35), (0, 0, 0.175), T.toon('foodbox', (0.25, 0.32, 0.38)), g), 0.006)
-    T.ink(box(name + '_lid', (0.62, 0.42, 0.05), (0, 0, 0.37), T.toon('foodlid', (0.95, 0.78, 0.15)), g), 0.006)
+    """the food: a teal cooler with a white lid and handles"""
+    T.ink(box(name + '_b', (0.6, 0.4, 0.35), (0, 0, 0.175), T.toon('foodbox', PAL['teal']), g), 0.006)
+    T.ink(box(name + '_lid', (0.63, 0.43, 0.06), (0, 0, 0.375), T.toon('foodlid', (0.97, 0.97, 0.96)), g), 0.006)
+    for sg in (1, -1): T.ink(box(f'{name}_h{sg}', (0.04, 0.16, 0.04), (sg * 0.32, 0, 0.3), T.toon('stove_leg', PAL['navy']), g), 0.004)
+    return g
+
+
+def crate(name, loc, parent=None, size=(0.7, 0.5, 0.4)):
+    """supply crate: wood brown with darker slats"""
+    g = empty(name, loc, parent); sx, sy, sz = size
+    T.ink(box(name + '_b', size, (0, 0, sz / 2), T.toon('crate', PAL['wood']), g), 0.005)
+    dk = T.toon('crate_slat', tuple(c * 0.62 for c in PAL['wood']))
+    for k in range(3):
+        z = sz * (0.2 + 0.3 * k)
+        T.ink(box(f'{name}_s{k}', (sx + 0.02, sy + 0.02, 0.035), (0, 0, z), dk, g), 0.003)
+    return g
+
+
+def sled(name, loc):
+    """orange sled with steel runners, carrying a crate, a teal cooler and a navy bag"""
+    g = empty(name, loc); org = T.toon('sled', PAL['orange']); st = T.toon('stove_m', PAL['steel'])
+    T.ink(box(name + '_bed', (2.2, 0.75, 0.12), (0, 0, 0.2), org, g), 0.006)
+    T.ink(box(name + '_nose', (0.3, 0.75, 0.12), (1.18, 0, 0.3), org, g, rot=(0, -0.6, 0)), 0.006)
+    for sg in (1, -1):
+        T.ink(box(f'{name}_run{sg}', (2.4, 0.05, 0.04), (0, sg * 0.33, 0.03), st, g), 0.004)
+        for k in range(3): box(f'{name}_post{sg}{k}', (0.04, 0.04, 0.14), (-0.8 + 0.8 * k, sg * 0.33, 0.11), st, g)
+    crate(name + '_crate', (-0.5, 0, 0.26), g, (0.7, 0.55, 0.42))
+    c = box(name + '_cool', (0.5, 0.45, 0.32), (0.35, 0, 0.42), T.toon('foodbox', PAL['teal']), g); T.ink(c, 0.005)
+    T.ink(box(name + '_coollid', (0.52, 0.47, 0.05), (0.35, 0, 0.6), T.toon('foodlid', (0.97, 0.97, 0.96)), g), 0.005)
+    T.ink(box(name + '_bag', (0.4, 0.4, 0.3), (0.85, 0, 0.41), T.toon('bag', PAL['navy']), g), 0.005)
     return g
 
 
@@ -1056,10 +1175,10 @@ def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
     round card with an ink outline; the card lies in the local XZ plane facing -Y (turn -Y to the camera)."""
     g = empty(name, loc, parent); d = -0.03                     # symbol just in front of the card (-Y)
     def ik(o, w=0.004): T.ink(o, w); return o
-    if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), T.toon('i_card', (1, 1, 1), shade=0.92), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
+    if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), emit_mat('i_card_white', (1, 1, 1)), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
     if kind == 'food':                                          # the hard food box: grey box, yellow lid, black latch
-        ik(box(name + '_a', (s * 0.95, s * 0.2, s * 0.55), (0, d, -s * 0.1), T.toon('i_food', (0.30, 0.36, 0.42)), g))
-        ik(box(name + '_b', (s * 1.0, s * 0.22, s * 0.16), (0, d - 0.005, s * 0.25), T.toon('i_lid', (0.98, 0.78, 0.15)), g))
+        ik(box(name + '_a', (s * 0.95, s * 0.2, s * 0.55), (0, d, -s * 0.1), T.toon('foodbox', PAL['teal']), g))
+        ik(box(name + '_b', (s * 1.0, s * 0.22, s * 0.16), (0, d - 0.005, s * 0.25), T.toon('foodlid', (0.97, 0.97, 0.96)), g))
         box(name + '_c', (s * 0.14, s * 0.05, s * 0.14), (0, d - s * 0.12, s * 0.08), T.toon('i_latch', (0.1, 0.1, 0.12)), g)
     elif kind == 'layers':                                      # 3 stacked parka bands: shell, fleece, base layer
         for i, c in enumerate(((0.88, 0.22, 0.20), (0.95, 0.80, 0.30), (0.95, 0.95, 0.95))):
@@ -1070,7 +1189,7 @@ def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
         ik(sphere(name + '_door', s * 0.18, (0, d - s * 0.2, -s * 0.33), T.toon('i_door', (0.12, 0.16, 0.3)), g, seg=12, scale=(1, 0.3, 1.1)))
         ik(box(name + '_base', (s * 1.3, s * 0.2, s * 0.06), (0, d, -s * 0.5), T.toon('i_snow', (0.75, 0.86, 0.98)), g))
     elif kind == 'flare':                                       # red flare stick + orange flame
-        ik(cyl(name + '_a', s * 0.13, s * 0.85, (0, d, -s * 0.15), T.toon('i_flare', (0.9, 0.15, 0.12)), g, seg=12))
+        ik(cyl(name + '_a', s * 0.13, s * 0.85, (0, d, -s * 0.15), T.toon('flaregun', (0.95, 0.55, 0.16)), g, seg=12))
         T.noink(cyl(name + '_f', s * 0.26, s * 0.5, (0, d - 0.01, s * 0.48), emit_mat('i_flame', (1.0, 0.55, 0.1), 2.5), g, seg=12, r2=0.0))
     elif kind == 'binoculars':                                  # two black barrels looking at us + a bridge
         for dx in (-1, 1):
