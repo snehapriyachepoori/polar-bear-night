@@ -456,8 +456,9 @@ def cam_spec(shot, t, P):
         cam = mid + f * 1.9 + sd * 0.35 + Vector((0, 0, 0.62 - mid.z))
         return tuple(cam), tuple(mid + Vector((0, 0, 0.22))), A.lerp(35, 40, A.smooth(u))   # noticeable push-in
     if shot == 's02':                                    # still wide-ish, but the bear >= 30% of the frame height: snow piles read
-        c = (bx - 0.3, by, 0.35); a_ = math.radians(bhd + 60)          # front-side: face + the snow on its back
-        return (c[0] + 2.7 * math.cos(a_), c[1] + 2.7 * math.sin(a_), 1.2), c, 24
+        sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(55)   # the real nose direction, 55 deg to its side
+        c = ((bh[0] + bx) / 2, (bh[1] + by) / 2, 0.35)                  # face + the snow on its back
+        return (bh[0] + 3.0 * math.cos(a0), bh[1] + 3.0 * math.sin(a0), 1.2), c, 24
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
     if shot == 's04b':
@@ -825,7 +826,8 @@ def apply(shot, t):
     bh = A.bone_world(bear, _bones('bear', 'head'))
     sn = bear_snout()                                   # out of the real nose tip (not ahead of the body heading)
     A.puffs(O['breath_bear'], t, (bh[0] + sn[0] * 0.62, bh[1] + sn[1] * 0.62, max(0.06, bh[2] + sn[2] * 0.62)),
-            shot in ('s04a', 's12', 's25') or (shot == 's01' and t >= 0.95), rise=0.06 if shot == 's01' else 0.15, spread=0.15,
+            shot in ('s04a', 's12', 's25') or (shot == 's01' and t >= 0.95), rise=-0.1 if shot == 's01' else 0.15,
+            spread=0.05 if shot == 's01' else 0.15, grow=1.1 if shot == 's01' else 2.5,
             life=1.2 if shot == 's01' else 2.2, wind=(0.15, 0, -0.05) if shot == 's01' else (-0.2, 0, 0),
             t0=0.95 if shot == 's01' else 0.0)
     ah = A.bone_world(H['arjun'], _bones('human', 'head'))

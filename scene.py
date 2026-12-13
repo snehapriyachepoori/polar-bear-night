@@ -63,7 +63,7 @@ def build():
         root['face_deg'] = a.get('face_deg', 0)
         white = key in ('bear', 'fox')                  # white fur must stay white in the shade (cool blue shade, not grey-brown)
         A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
-                  shade=0.95 if white else 0.72, tint=(0.95, 0.97, 1.11) if white else (0.92, 0.88, 1.0))   # one cream-white, soft blue-lilac shade
+                  shade=0.9 if white else 0.72, tint=(0.80, 0.88, 1.12) if white else (0.92, 0.88, 1.0))   # one cream-white, soft blue-lilac shade
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
