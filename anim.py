@@ -617,7 +617,7 @@ def env_colours(t):
     flat = lambda v: tuple(x for c in v for x in c)
     sk = A.keys_value(t, [(k, flat(v)) for k, v in SKYG]); T.sky_grad(sk[0:3], sk[3:6], sk[6:9])
     ev = A.keys_value(t, [(k, flat(v)) for k, v in ENV])
-    for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6], edge=0.06)   # lit unless in a cast shadow (L4)
+    for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6], edge=0.25)   # lit unless in a cast shadow (L4)
     for nm in ('ice', 'ice_block'): T.retint(nm, ev[6:9], ev[9:12])
     T.stars(A.keys_value(t, [(23.6, 0.0), (24.0, 0.9), (57.5, 0.9), (58.2, 0.0)]))
 

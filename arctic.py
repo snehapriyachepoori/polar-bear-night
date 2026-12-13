@@ -702,6 +702,29 @@ def _muzzle(F, body, mw, nose_scale=None):
         for i, p in enumerate(line): q = Mi @ p; sp.points[i].co = (q.x, q.y, q.z, 1)
         ob = _link(bpy.data.objects.new(F['name'] + '_lip', cu)); ob.data.materials.append(lip_m); ob.parent = fr
         P['lip'] = ob
+    if F['name'] == 'F_bear' and pts[0] and pts[1]:
+        # cartoon muzzle (L2): a body-coloured cover over the lower snout hides every modelled tooth and jowl fold;
+        # one soft curved ink line on it is the closed mouth; the open mouth is a dark-red shape on its front.
+        hw = max(abs(p.y - c.y) for p in pts[0] + pts[1]) * 1.08
+        cc = Vector((tip.x - 0.78 * r, c.y, mz - 0.02 * r)); Rx, Ry, Rz = 0.95 * r, hw, 0.42 * r
+        bm_ = body.active_material or T.toon('animal_muzzle', (0.957, 0.933, 0.863))
+        cov = sphere(F['name'] + '_muzzle', 1.0, Mi @ cc, bm_, fr, (Rx, Ry, Rz), 24); cov.rotation_euler = Mi.to_euler()
+        T.noink(cov); P['muzzle'] = cov
+        if P.get('lip'):                                   # the side-hugging lip is now inside the cover
+            bpy.data.objects.remove(P.pop('lip'), do_unlink=True)
+        arc = []
+        for k in range(15):
+            th = math.radians(-62 + 124 * k / 14); e_ = abs(math.sin(th))
+            arc.append(cc + Vector((Rx * math.cos(th) * 1.03, Ry * math.sin(th) * 1.03, -0.12 * r + 0.1 * r * e_ * e_)))
+        cu = bpy.data.curves.new(F['name'] + '_lip', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.03 * r; cu.bevel_resolution = 2
+        sp = cu.splines.new('NURBS'); sp.points.add(len(arc) - 1); sp.use_endpoint_u = True; sp.order_u = 3
+        for i, p in enumerate(arc): q = Mi @ p; sp.points[i].co = (q.x, q.y, q.z, 1)
+        ob = _link(bpy.data.objects.new(F['name'] + '_lip', cu)); ob.data.materials.append(lip_m); ob.parent = fr; P['lip'] = ob
+        mf = cc + Vector((Rx * 0.93, 0, -0.16 * r))         # open mouth: on the cover's front, under the lip line
+        P['mouth_in'] = sphere(F['name'] + '_mouthin', r * 0.5, Mi @ mf, T.toon('animal_mouth', (0.45, 0.06, 0.1), shade=0.8), fr, (0.25, 0.7, 0.42), 14)
+        P['tongue'] = sphere(F['name'] + '_tongue', r * 0.3, Mi @ (mf + Vector((0.07 * r, 0, -0.08 * r))), T.toon('animal_tongue', (0.95, 0.5, 0.58), shade=0.8), fr, (0.35, 0.8, 0.35), 12)
+        T.noink(P['mouth_in'], P['tongue'], hl, ob)
+        return
     # inside of the mouth: dark red, with a pink tongue (hidden inside the closed muzzle)
     mc = Vector((tip.x - 1.05 * r, c.y, mz - 0.05 * r))
     P['mouth_in'] = sphere(F['name'] + '_mouthin', r * 0.5, Mi @ mc, T.toon('animal_mouth', (0.45, 0.06, 0.1), shade=0.8), fr, (0.85, 0.34, 0.18), 14)
