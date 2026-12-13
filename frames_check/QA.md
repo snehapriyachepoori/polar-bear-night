@@ -1,56 +1,54 @@
-# Phase-1 QA: 25 test stills (half size, 540x960)
+# QA round 2: 25 check stills vs SCREENPLAY.md (strict)
 
-`contact.jpg` shows all 25 stills, each labelled with its time, shot and screenplay line.
+Rendered in the cloud, half size, `CHECK_TIMES=... bash render_cloud.sh check 0.5`. Contact sheet: `contact.jpg`. Pose sheet (Workbench, front + side): `poses.jpg`.
+Rule: if the still does not show what the screenplay row asks for at that time, it is a FAIL.
 
-## Global checks
-
-| check | result |
-|---|---|
-| Flat toon colours, no photo fur | **OK after fix.** The first render still had the bear's brown photo-fur texture because `arctic.flatten` only searched 3 parent levels, and Sketchfab meshes sit 5–6 deep. It now uses `children_recursive`, and every model is flat. |
-| Ink outlines | OK on every model and set piece (Freestyle). |
-| Cartoon eyes/brows ON the face | **OK after fix.** The bear's eyes were 7 cm *inside* the head, the humans' 2 cm inside, and the seal's 6 cm floating in front. `face_rig` now snaps eyes, brows, blush and mouth onto the head surface in rest pose, and animals get a `pitch` so the face follows the forehead. Measured afterwards: every eye centre is 3–6 mm under the skin in every pose checked (1.0, 5.3, 13.2, 36.6, 65.8 s). |
-| Facing direction | Fixed: human and seal glbs face −Y, so `face_deg` is now 90. Bear and fox face +X (0). Everyone walks head-first in the stills (13.2, 52.6, 65.8, 78.5 s). |
-| Feet on the ice | OK in every still where feet are visible. |
-| Sharpness | Nothing blurry. Only the snow/breath puffs are soft, which is intended. |
-
-## Per still
-
-| t | shot | verdict | notes |
+| Still | Screenplay row: what the viewer must see / feel | What the still shows | Result |
 |---|---|---|---|
-| 1.0 | s01 bear frozen at hole | OK-ish | Bear lies chin-down by the hole. It is mostly on the shadow side, so it reads **grey-brown, not white**. No eyes visible (head on the ice, lids shut?). |
-| 5.3 | s04b SNAP | **PROBLEM** | The seal lies belly-up on the ice *beside* the bear's head instead of being pulled out of the hole into its jaws. The bear's head is hidden behind its own body. The seal's 'pale' fear sphere reads as a **blue glass bubble** over its head. |
-| 8.5 | s06 top view, 5 holes | **PROBLEM** | Almost empty: only the cut-away slab and corridor outlines (they read like a table) plus one hole. The bear is small; the other 4 holes are out of frame. The seal path starts at 9.2 s, so it is correctly not there yet. |
-| 13.2 | s07 eat + fox steals | OK-ish | Bear seen from behind at the hole. The seal lies whole on the ice and the fox creeps toward it; it reads. The fox is small and greyish. |
-| 15.9 | s08 skid, panting | OK | Good bear pose, mouth open, eyes sit on the forehead (small; one is visible). The lead is visible on the right. |
-| 20.0 | s10a hair in the sky, cut open | OK | The hollow tube reads, though as a grey beam that runs out of frame on the right. |
-| 21.2 | s10b black skin + fat | OK | Clear layer cut and ruler. The hairs read dark grey, not 'clear'. |
-| 25.0 | s12 night, sleeps under aurora | **PROBLEM** | Not a night shot: top-down onto bright white ice with no sky, so **no aurora in frame**. The bear is tiny. |
-| 29.8 | s14a face, nose wrinkles | OK-ish | Dark night sky. The eyes and blush are on the face, but seen nearly in profile they **bulge sideways out of the silhouette**. Breath puffs cover the forehead. |
-| 33.4 | s15 Arjun cooks at tent | **PROBLEM** | Humans: see "Humans" below. Steam, stove and tent read; the bear is far behind (good). |
-| 37.6 | s17b cooks downwind | OK-ish | Aurora visible but blocky (flat slabs). Arjun is seen from behind. |
-| 41.0 | s18 aurora selfie | **PROBLEM** | Arjun is **cut off at the bottom edge**; the frame is 90 % aurora. A breath puff covers his face. |
-| 43.5 | s19 white fingers, frost | **BROKEN** | Camera inside/behind Arjun: a huge pale translucent sphere plus arm and back fill the frame. No hand or fingers are readable. This may also be the `hand_look` arm pose pointing the wrong way now that the model is turned 90°. |
-| 46.0 | s20a parka vs bear layers | OK-ish | Both cut cylinders read. Each is **cut at the frame edges** (left and right). |
-| 52.6 | s22 snow house, trench | OK | Igloo, trench and three people walking in; it reads. |
-| 55.5 | s23 cut-away inside | OK-ish | People sit inside and the arrows are visible. The three overlap (Sam hides the others). Cold/warm air is not obvious. |
-| 59.0 | s24a Arjun crawls out | **PROBLEM** | **Arjun is not visible**: only trench walls, and a pair of green feet at the igloo. |
-| 62.0 | s26 he runs, it chases | **PROBLEM** | Far too wide: the bear and Arjun are tiny specks, Arjun is cut at the right edge, and the top half is empty sky. |
-| 65.8 | s27 stand still, look big | OK | Over the bear's shoulder; people at the igloo. Good. |
-| 68.4 | s28 flare | **PROBLEM** | Same over-wide framing: tiny bear, tiny people at the right edge, flare barely visible. |
-| 70.6 | s28 bear leaves | **PROBLEM** | As 68.4. |
-| 74.0 | s29 morning bear at hole | OK-ish | Bear reads, but in shade (grey). Its back half is cut by the right edge. Eyes not visible (closed?). |
-| 78.5 | s30 on the ridge | OK-ish | Three people from behind. Binoculars and notebook are not readable at this size. |
-| 85.0 | s32 sunrise, 5 rules | OK-ish | The face sits well on Arjun's head. A big grey disc covers his chest (a rule sticker placeholder?). |
-| 88.5 | s33 points at you | OK-ish | Good face. He is not pointing (arm across chest). A big grey disc is in the foreground. |
+| 1.0 s01 | Row 1: bear flat beside a small hole, chin near it, low beside its head; patient stillness | Low view, bear lying beside the hole, head toward it; reads as waiting | PASS |
+| 5.3 s04b | Row 4: 5.3 SNAP, bear lunges head into the hole | Bear lunging forward and down toward the hole (camera close). Seal not out yet at this exact frame; probes at 5.4 / 5.8 / 6.2: seal comes up head-first, belly down, into the jaws, bear pulls it back, eyes open (`brave`) | PASS |
+| 8.5 s06 | Row 6: top view, 5 holes pop, dashed seal path, bear sniffs, picks hole #3 | Straight-down view; at 8.5 only the first hole has popped (by the timing), bear tiny; frame mostly empty snow; no seal path yet | FAIL (too empty / too high at the start of the shot) |
+| 13.2 s07 | Row 7: bear eats at the hole and walks away; fox creeps in to steal | Bear walking away from the hole, seal at the hole, fox sneaking in | PASS |
+| 15.9 s08 | Row 8: bear skids to a stop, panting, steam | Cream bear braking, mouth open, low side view | PASS |
+| 20.0 s10a | Row 10: one hair floats in the sky, cut open: a CLEAR hollow tube | Long tube cut along its length, but the inside is flat grey: it reads as a grey bar, not as a clear hollow hair | FAIL |
+| 21.2 s10b | Row 10: black skin + thick yellow fat with a 10 cm ruler | Block: fur, thin black skin, yellow fat, red muscle, yellow ruler (the "10 cm" text is a post sticker) | PASS |
+| 25.0 s12 | Row 12: sleeps curled under the aurora | Curled sleeping bear, aurora band above | PASS |
+| 29.8 s14a | Row 14: face close-up; nose wrinkles, ears snap forward | Frontal face close-up, eyes now inside the head (fixed); but the head lies rolled on its side and no nose wrinkle or ear move reads | FAIL (the acting is not readable) |
+| 33.4 s15 | Row 15: Arjun cooks noodles at the tent door; happy | Hooded Arjun (fur ring, face clear) crouching at the pot, steam, tent door behind | PASS |
+| 37.6 s17b | Row 17: cooks FAR from the tent, downwind | Arjun at the stove, the glowing tent small far behind him | PASS |
+| 41.0 s18 | Row 18: aurora selfie, glove off | Bare hand holding the phone up, aurora above; his arm covers part of the face | PASS |
+| 43.5 s19 | Row 19: bare hand close-up, fingertips white, frost, body window with vessels; face behind | Bare hand in front of the face, glass body window with red vessels; white fingertips and frost do not read at this size | FAIL (white tips / frost not readable) |
+| 46.0 s20a | Row 20: sky stage, parka layers vs bear layers, cut open | Two cut-open layered cylinders side by side (camera now inside the sky dome; it was outside it and saw only the dome) | PASS |
+| 52.6 s22 | Row 22: dome closed, trench dug lower, they crawl in | Finished snow house, trench, the three at the entrance | PASS |
+| 55.5 s23 | Row 23: cut-away; blue cold arrows sink into the trench, orange warm arrows stay up; thermometers | Cut-away: blue arrows going down in the trench, orange arrows up over the sleeping bench, thermometers; the people are cut by the left edge | PASS |
+| 59.0 s24a | Row 24: crawls out, stretches | Arjun out of the trench, stretching (he had collapsed to 5 cm: the clip crossfade bug, fixed) | PASS |
+| 62.0 s26 | Row 26: he runs, the bear gallops after him, both in frame | Low behind the galloping bear, Arjun running far ahead by the snow house | PASS |
+| 65.8 s27 | Row 27: from low behind the bear, the group big and united, arms up | Bear's back in the foreground, three side by side with arms up in front of the snow house | PASS |
+| 68.4 s28 | Row 28: wide high, flare onto the snow BETWEEN them and the bear | High view behind the group, the flare streak running out toward the small bear | PASS |
+| 70.6 s28 | Row 28: the bear leaves, they breathe out, high-five | Same wide frame; Meera and Arjun high-fiving, bear small, walking off | PASS |
+| 74.0 s29 | Row 29: the bear lies down at a hole, Scene 1 framing (callback) | Low framing beside the bear's head at the hole, like s01 | PASS |
+| 78.5 s30 | Row 30: on the ridge, Arjun lowers binoculars and smiles, Meera writes, Sam packs the flare gun; the bear tiny below | High behind the three on the ridge, bear tiny at its hole. Faces, binoculars and notebook are not readable from behind (from the front the bear is behind the camera; lower cameras are blocked by the ridge blocks) | FAIL |
+| 85.0 s32 | Row 32: sunrise, the 5 icons pop around him | The icons pop in an arch around his head and shoulders (they used to block his chest). One icon (layers) is a plain grey disc that doesn't read | PASS |
+| 88.5 s33 | Row 33: points at the viewer, brow up; the bear far behind lifts its head and looks | Arjun points at the lens (index finger straight), the bear visible beside him far away, but it is still lying flat (its head does not lift) | FAIL (the bear doesn't look up) |
 
-## Humans (all human shots)
+**19 PASS, 6 FAIL.**
 
-- **They read as naked red/green/blue muscle men.** The Quaternius mannequin has a single body material (`M_Main` + `M_Joints`), so `flatten` paints head, hands and body all in the parka colour. There is no parka, no skin on the face or hands, and the head is red.
-- **The backpack box sits above the head.** It reads as a box hat, and together with the big beanie sphere it looks like a helmet or hood.
-- Fixing this means building a parka (hood/jacket shell), separating skin by vertex group, or using a clothed character. That is a creative change, so I have not made it.
+## Fixed this round
+- `dress_human`: hood plus fur ring. The scalp above the brows and the back of the head are hood cloth (no bald crown). The ring is centred on brows → mouth. Puff only on the parka (0.028); puff on the head pushed the face under the hood.
+- Seal SNAP (s04b): the seal comes up head-first, belly down, into the bear's jaws (rotation composed as Rz(heading)·Ry(−pitch)·Rz(face_deg)), and the seal head is placed at the jaw bone.
+- **Clip crossfade bug** (`arctic.pose_clips`): bones were keyed by Python `id()`, which differs per clip, so blends never summed and the last clip won at its own weight. Every crossfade shrank a character (Arjun at 59.0 s was 5 cm tall). They are now keyed by `as_pointer()`.
+- Arm poses: re-solved from hand targets (`rig_map.json` human poses, `poses.jpg`). `point` straightens the index finger. The right mitten turns to bare skin while the glove is off (40.5–46.9 s).
+- s14a: the eyes were ON the surface but seen 60° off the face, so they stuck out. The camera now looks at the face frame, not the body heading.
+- s06 box outlines: Freestyle lines on the ice slab, lid and water box are off.
+- s20a: the camera was outside the r=9 sky dome.
+- Staging: s17b, s23, s26, s27, s28, s30, s32 (icon arch), s33 (the rules ring is hidden, the camera moved to his side). Meera has a notebook prop.
 
-## Other notes
-
-- **Bear colour:** the bear's flat colour is cream, but in most shots it is on the shadow side of the 2-tone toon ramp. The result is grey-brown (1.0, 5.3, 29.8, 74.0 s). Brighter shade or a lighter shade tint would keep it white.
-- **Stride speeds:** the measured clip speeds are much lower than the old guesses: bear walk 0.85, run 3.0; fox run 1.0 m/s. `anim.py` keeps its original travel speeds (1.3 / 10 / 1.35 / 5.5 m/s), so the story timing is unchanged; the clips simply play faster. The bear's 40 km/h charge plays the Run clip ~3.3× fast, which may look frantic in motion.
-- **Seal shuffle/swim speeds:** still guesses, since the seal has no foot bones.
+## Cannot be fixed with cameras, poses or props (needs a creative or animation decision)
+- **s14a nose wrinkle / ears forward**: the bear model has no face or ear shape keys and no ear bones in rig_map; the sleep clip leaves the head lying on its side. It needs a head-lift key in `bear_state` (an animation change, not a camera change).
+- **s33 bear looks up**: `bear_state` keeps the bear lying at HOLE2 to the end. "Lifts its head at 87.0" needs a new head key (animation).
+- **s30 faces and the bear in one frame**: the bear is on the opposite side from the faces; a front view loses the bear, a back view loses the faces. Choose one, or move WATCH.
+- **s10a clear hollow hair**: the inside of the cut tube needs a light or translucent material (a look change on the sky-stage prop).
+- **s19 white fingertips / frost**: the mannequin hand is one mesh region; white tips need a vertex group or texture on the fingers, and frost is too small at 35–50 mm.
+- **s06**: 8.5 s is before most holes pop; a lower start for the crane, or a later check time, would read better.
+- **Mittens**: the point still reads as a fat mitten finger (the mannequin hand is painted, not modelled as a glove).
+- **Pose limits**: hands land 6–17 cm off targets for point, aim and phone (the arms can't reach further).
