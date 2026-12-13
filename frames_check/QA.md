@@ -1,52 +1,50 @@
-# QA round 3: 27 check stills (25 + 30.2 and 86.8) vs SCREENPLAY.md, strict
+# QA round 4: 30 check stills (27 + hook stills at 0.0, 0.5, 2.0 s) vs SCREENPLAY.md, strict
 
-Rendered in the cloud at half size: `CHECK_TIMES=... bash render_cloud.sh check 0.5`. Contact sheet: `contact.jpg`.
-Rule: if the face or the story beat does not read at phone size (270×480), it is a FAIL. Each still was checked for eyes visible, character consistency, colour match, size and story match.
+Rendered in the cloud at half size; contact sheet `contact.jpg`. FAIL if the face or the story beat does not read at 270×480.
 
-| Still | Screenplay row | What the still shows | Result |
-|---|---|---|---|
-| 1.0 s01 | Row 1: the bear lies flat by a small hole, chin near it, waiting | Low view in front of and beside the snout. The bear is white, and the snout and brow read. The eye is a small dark dot at the top of the head (the head is rolled on its side), and the hole is half cut off at the right | FAIL (the eye is not readable at phone size) |
-| 5.3 s04b | Row 4: SNAP, the head goes INTO the hole, snow bursts | Bear seen from behind, head and shoulders down in the dark hole, snow cloud over its back. The eyes are in the hole, as the beat requires | PASS |
-| 8.5 s06 | Row 6: top view, 3+ holes, dashed seal path, the bear sniffs | 5 holes and the dashed path read. The holes are tiny black dots (no icy rim at this height), and **the bear is not in the frame** (only the seal icon is) | FAIL (no bear) |
-| 13.2 s07 | Row 7: the bear eats at the hole, the fox creeps in | Bear at the hole, seal, fox sneaking in, all readable | PASS |
-| 15.9 s08 | Row 8: skid stop, panting | Cream-white bear braking, mouth open, eye visible | PASS |
-| 20.0 s10a | Row 10: one hair, a clear hollow tube cut open | Pale translucent tube, white hollow inside, blue end ring with outline | PASS |
-| 21.2 s10b | Row 10: black skin and 10 cm of fat | Fur, black skin, yellow fat, red muscle, ruler | PASS |
-| 25.0 s12 | Row 12: sleeps curled under the aurora | Curled white bear, aurora band. Asleep, so closed eyes are correct | PASS |
-| 29.8 s14a | Row 14: the head lifts and turns to us, the nose wrinkles, the ears go forward | One open eye shows, but the head is seen from above and upside down. The snout points down-right and no nose wrinkle reads | FAIL |
-| 30.2 s14a (added) | Row 14, as above | The eye is open and visible, but the head still lies rolled on the ice, not upright. No wrinkle or ear move reads | FAIL |
-| 33.4 s15 | Row 15: Arjun cooks noodles at the tent door | Parka shell (no muscle lines), big face in the fur ring, the pot with steam | PASS |
-| 37.6 s17b | Row 17: cooks far from the tent | Arjun at the stove, the tent small and far behind | PASS |
-| 41.0 s18 | Row 18: aurora selfie, glove off | Phone raised high and to the side, his face clear, aurora above | PASS |
-| 43.5 s19 | Row 19: bare hand, white fingertips, frost, body window with vessels, face | Bare hand with white tips and frost specks, a small body window on the wrist with thin vessels, the face behind is clear. The tips are small but read | PASS |
-| 46.0 s20a | Row 20: parka layers vs bear layers, cut open | Both cylinders fully in frame with room for labels. A stray white blob at the left and bottom edge | PASS |
-| 52.6 s22 | Row 22: snow house built, trench, they crawl in | Snow house, trench, the three at the entrance | PASS |
-| 55.5 s23 | Row 23: cut-away, cold arrows sink, warm stay up | The whole cut-away is in frame (small): blue arrows down in the trench, people on the bench | PASS |
-| 59.0 s24a | Row 24: crawls out, stretches, sees footprints | His pose reads as falling, not stretching, and **the yellow neck scarf sits over his mouth** (the G2 blob is back when the head tips forward) | FAIL |
-| 62.0 s26 | Row 26: he runs, the bear gallops after him, both in frame | Arjun big in front, the white bear galloping behind | PASS |
-| 65.8 s27 | Row 27: low behind the bear, the group big, arms up | Bear's back in front, three with arms up at the snow house | PASS |
-| 68.4 s28 | Row 28: flare onto the snow between them and the bear | Bright orange-yellow streak with a glow running out toward the bear | PASS |
-| 70.6 s28 | Row 28: the bear leaves, high-five | Glow and burst on the snow, the bear small walking off, the group together. The high five is small | PASS |
-| 74.0 s29 | Row 29: the bear back at a hole (callback) | White bear, side eye clearly visible, the hole | PASS |
-| 78.5 s30 | Row 30: front 3/4, binoculars lowered with a smile, notebook, flare gun | Front faces of Arjun and Meera read, but **no binoculars, notebook or flare gun reads**. Sam is a crouching green shape cut by the left edge | FAIL |
-| 85.0 s32 | Row 32: sunrise, 5 icons pop around him | Food box, house, flare, binoculars and layers are each on a round card with ink, all readable. The cards render pale lilac, not pure white | PASS |
-| 86.8 s33 (added) | Row 33: points at the viewer, eyebrow up | Arjun points at the lens, face and brow clear, parka with quilt seams and hem | PASS |
-| 88.5 s33 | Row 33: rack to the far bear, which lifts its head and looks at us | The camera racks onto the bear (35 m away, now big enough), and the bear's face is turned toward us, but **the head stays on the ice**. Lifting it with a head or neck aim tipped the face into the snow | FAIL |
+| Still | Screenplay row | What the still shows | Result | Bear face (eye / nose / mouth) | Prop colours |
+|---|---|---|---|---|---|
+| 0.0 s01 (hook) | Row 1: bear frozen at the hole | Bear lying low, big black eye with brow, black nose, the hole fully in frame | PASS | eye, nose read; mouth closed (calm) | - |
+| 0.5 s01 (hook) | Row 1 | Same frame, a breath later; reads the same | PASS | as above | - |
+| 1.0 s01 | Row 1 | Same: the eye, nose and hole read at 270×480 | PASS | as above | - |
+| 2.0 s02 (hook) | Row 2: time jumps, wide, snow piles on its back | Very wide: the bear is a tiny shape far away and nothing reads at phone size. As the 2-second hook frame it is weak | FAIL (hook) | not readable (tiny) | tent/sleds tiny |
+| 5.3 s04b | Row 4: SNAP, head into the hole, snow burst | Bear from behind, head in the hole, snow cloud | PASS | in the hole (by design) | - |
+| 8.5 s06 | Row 6: top view, holes, path, bear | Lower crane at 20 mm: 5 big dark holes with rims, the dashed path, the seal icon, the bear in the centre | PASS | n/a (top view) | - |
+| 13.2 s07 | Row 7: bear eats, fox steals | Bear at the hole, seal, fox creeping in. The fox and seal faces are small at this distance | PASS | bear eye/nose read; fox and seal faces small | - |
+| 15.9 s08 | Row 8: skid, panting | Cream bear braking, mouth open (panting), black nose, eye | PASS | eye, nose, open mouth read | - |
+| 20.0 s10a | Row 10: hollow hair tube | Pale hollow tube cut open | PASS | - | - |
+| 21.2 s10b | Row 10: skin + fat | Fur, black skin, fat, ruler | PASS | - | - |
+| 25.0 s12 | Row 12: sleeps under the aurora | Curled cream bear, black nose, closed calm mouth, aurora | PASS | nose reads, eyes closed (asleep) | - |
+| 29.8 s14a | Row 14: wakes, head up to us, nose wrinkles, ears forward | The bear has got up (Idle): head up, black nose, open curious mouth with teeth, brow and eye. **The nose-wrinkle strokes do not show** | FAIL (no wrinkle) | eye, nose, mouth read | - |
+| 30.2 s14a | Row 14 | Same: the wake-up reads, the wrinkle does not | FAIL (no wrinkle) | eye, nose, mouth read | - |
+| 33.4 s15 | Row 15: cooks noodles at the tent door | Orange dome tent with 2 poles, dark door and guy lines; steel pot with noodles on a navy stove; teal cooler with white lid; sled with crate behind. The pot lid propped below the pot reads as a grey disc | PASS | - | palette OK |
+| 37.6 s17b | Row 17: cooks far from the tent | Steel pot of noodles, the orange tent and sled far behind | PASS | - | palette OK |
+| 41.0 s18 | Row 18: aurora selfie | Phone up, face, aurora | PASS | - | - |
+| 43.5 s19 | Row 19: bare hand, tips, window, face | Hand, body window, face | PASS | - | - |
+| 46.0 s20a | Row 20: layer cylinders | Both cylinders clean, no stray cloud blobs | PASS | - | - |
+| 52.6 s22 | Row 22: snow house, trench | Snow house, the three at the entrance, pale-cyan ridge blocks | PASS | - | ice OK |
+| 55.5 s23 | Row 23: cut-away | Whole cut-away in frame | PASS | - | - |
+| 59.0 s24a | Row 24: crawls out, stretches | Standing arms-up stretch, face clear, no scarf over the mouth | PASS | - | - |
+| 62.0 s26 | Row 26: he runs in fear, the bear gallops behind | Running pose, the bear far behind. **The camera sees the side of his hood: no panicked face** | FAIL (no face) | bear tiny | - |
+| 65.8 s27 | Row 27: group big, arms up | Bear's back in front, the three arms up | PASS | - | - |
+| 68.4 s28 | Row 28: flare between them and the bear | Orange streak with a glow | PASS | bear far | - |
+| 70.6 s28 | Row 28: the bear leaves, high five | Burst, group together, bear leaving | PASS | bear far | - |
+| 74.0 s29 | Row 29: bear back at a hole | Cream bear, big eye with brow, black nose, closed lip line | PASS | eye, nose, mouth read | - |
+| 78.5 s30 | Row 30: binoculars, notebook, flare gun | All three in frame: Arjun with black binoculars at his chest, Meera with the open notebook facing us, Sam packing the orange flare gun into a navy bag | PASS | - | palette OK |
+| 85.0 s32 | Row 32: 5 icons around him | 5 pure-white cards with ink, none cut by the frame: layers, house, flare, cooler, binoculars | PASS | - | palette OK |
+| 86.8 s33 | Row 33: points at you | Arjun points, face and brow clear; the edge of the orange tent at the left | PASS | - | - |
+| 88.5 s33 | Row 33: rack to the bear, which gets up and looks | No red blob. The bear stands centre-frame facing the camera, mouth soft-open | PASS | front view: eyes small on the sides, nose and mouth read | - |
 
-**20 PASS, 7 FAIL.**
+**26 PASS, 4 FAIL.**
 
-## Global fixes
-- G1 parka: a separate rounded shell (smoothed, displaced 0.07 m, no muscle definition), 2–3 darker quilt seams, a hem skirt to mid-thigh (now sized from the hips only, not the hanging hands, so it is no longer a barrel). No Freestyle under the parka, only a thin hull outline.
-- G2 face: bigger face (r 0.105) in the fur ring, one skin tone. The scarf only covers the mouth from 47.2–48.0 s and then sits as a neck ring. **Still failing in s24a**, where the head tips forward over it.
-- G3 bear: white with a cool blue-white shade in every shot (s08's warm cream comes from the low sun, not the material).
-- G4 bear eyes: side eyes ray-snapped onto the head surface (bear 52°, fox 48°, seal 55°). Camera and head aims now use the real snout direction (measured from the mesh, `anim.SNOUT_LOCAL`). The face frame sits about 50° off the snout inside the head bone, which is why earlier cameras saw the back of the head.
-- G5 holes: dark blue-black water disc, flush, with a thin icy rim.
-- G6: the stray sled bars are hidden in s32 and s33.
+## Done this round
+- The bear gets up into its standing Idle clip at 29.4 s (s14a) and 87.0 s (s33, facing Arjun and the camera). The ears snap forward at 29.55–29.7 s.
+- Animal faces (bear, fox, seal): 1.8× eyes with a pure-white sclera, a big black pupil, a white catch-light, a dark lid line and a thick dark brow; a glossy black nose with a highlight at the snout tip; a black lip line; a dark-red mouth and pink tongue that show only while the mouth is open (SNAP, panting in s08, sniffing in s14a, s33).
+- Bear fur: one cream-white #F4EEDC with a soft blue-lilac shade.
+- Props: a fixed palette (orange, teal, mustard, navy, wood, steel). Tent with poles, door flap and guy lines; steel pot with noodles and a fork on a stove with a flame ring; teal cooler; orange sleds with runners carrying a crate, a cooler and a bag; orange flare guns; open notebook; binoculars ×1.6; pale-cyan ridge and horizon ice with white tops; pure-white icon cards.
+- Staging: s01, s06, s24a, s30, s32 and s33 as asked. s20a clouds are hidden.
 
-## Still open (not fixed this round)
-- **s14a / s33 head lift**: the bear model's lying clips keep the head on the ice. A head-bone aim turns the face to us (eye visible) but cannot lift it, and a neck aim twisted the face into the snow. It needs a sitting-up or head-raise clip, or a keyed neck chain (an animation change).
-- **s14a nose wrinkle**: the wrinkle strokes are built and keyed (29.55–30.6 s) but are not visible from this angle.
-- **s01 eye**: the lying clip rolls the head, so the near eye sits on the top contour. It needs the head un-rolled (same fix as above) or a much closer lens.
-- **s06**: the crane must come lower, or the bear must enter the hole field earlier, to have the bear in frame at 8.5 s.
-- **s30 props**: the binoculars, notebook and flare gun exist but are too small or hidden by the hands from the front camera.
-- **s24a**: the scarf must hide when the head pitches forward, and the stretch pose reads as a fall.
+## Still failing, with the trade I'd make
+- **s14a nose wrinkle**: the strokes snap onto the snout top from the face frame, which sits about 50° off the real snout on this model, so they end up inside the head. Trade: drop the wrinkle and key a nose-twitch (a nose scale pulse) plus sniff lines (the existing smell-line puffs) at the nose.
+- **s26 face**: Arjun runs south and the bear comes from the west, so no camera gets his front and the bear in one frame. Trade: re-block his run toward the west/camera side (a path change), or split it into a face close-up and the bear chase.
+- **2.0 s s02 hook**: the screenplay's wide time-jump shot reads as empty at phone size. Trade: open on s01 for longer and start s02 closer (the bear big, snow piling on its back), or put the time-jump caption sticker on top.
