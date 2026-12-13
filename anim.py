@@ -229,10 +229,14 @@ def seal_state(t):
                     items=[(SC['swim'], t, 1, True)], vis=True)
     if 4.6 <= t < 5.3:
         k = A.smooth((t - 4.6) / 0.7)
-        return dict(x=A.lerp(-0.7, 0.0, k), y=0.0, z=A.lerp(-1.3, -0.42, k), h=0.0, pitch=A.lerp(20, 80, k),
-                    items=[(SC['swim'], t * 0.6, 1, True)], vis=True)
-    if 5.3 <= t < 6.6:
-        return dict(mouth=True, h=0.0, pitch=-55.0, items=[(SC['idle'], 0.0, 1, True)], vis=True)
+        return dict(x=A.lerp(-0.7, 0.0, k), y=0.0, z=A.lerp(-1.3, -0.42, k), h=A.lerp(0.0, 180.0, k), pitch=A.lerp(20, 78, k),
+                    items=[(SC['swim'], t * 0.6, 1, True)], vis=True)    # turns (around its upright body) to face the bear
+    if 5.3 <= t < 6.6:                    # SNAP: head-first out of the hole into the bear's jaws, belly down, then pulled out
+        if t < 5.5:
+            k = A.smooth((t - 5.3) / 0.2)
+            return dict(mouth='hole', head_z=A.lerp(-0.15, 0.3, k), h=180.0, pitch=78.0, items=[(SC['idle'], 0.0, 1, True)], vis=True)
+        k = A.smooth((t - 5.5) / 0.6)
+        return dict(mouth='jaw', h=180.0, pitch=A.lerp(78.0, 30.0, k), items=[(SC['swim'], t * 0.8, 1, True)], vis=True)
     if 11.0 <= t < 13.3:
         return dict(x=HB1[0] + HA + 0.15, y=0.35, z=0.0, h=95.0, pitch=0.0, items=[(SC['idle'], 0.0, 1, True)], vis=True)
     if 14.0 <= t < 15.2:
@@ -477,8 +481,9 @@ def cam_spec(shot, t, P):
     if shot == 's13':
         return (60.0, -122.0, 40.0), (A.lerp(57.0, 63.0, u), -40.0, 0.0), 20
     if shot == 's14a':
-        f = ahead((bh[0], bh[1]), bhd, A.lerp(1.7, 1.3, u))
-        return (f[0] + 0.25, f[1] + 0.2, bh[2] + 0.1), bh, 50
+        # straight in front of the FACE (not the body heading): from the side the eyes stood out of the head outline
+        fc, fw = P['bear_face'], P['bear_face_fw']; n = math.hypot(fw[0], fw[1]) or 1.0; d = A.lerp(2.3, 1.9, u)
+        return (fc[0] + fw[0] / n * d, fc[1] + fw[1] / n * d, fc[2] + 0.12), (fc[0], fc[1], fc[2] - 0.02), 50
     if shot == 's14b':
         hr = math.radians(bhd)
         return (bx - math.cos(hr) * 1.0 + math.sin(hr) * 4.4, by - math.sin(hr) * 1.0 - math.cos(hr) * 4.4, 1.1), (bx, by, 0.6), 28
@@ -510,7 +515,7 @@ def cam_spec(shot, t, P):
         if t < 52.4: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 1.2), (SH[0] - 7.0, SH[1] - 7.0, 5.0), _u(t, 50.0, 52.4))
         else: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 5.0), (SH[0] - 5.6, SH[1] - 2.6, 0.5), _u(t, 52.4, 53.4))
         return loc, (SH[0] - 1.4, SH[1] - 0.2, 0.9), 24
-    if shot == 's23': return (SH[0] - 0.4, SH[1] + A.lerp(6.4, 5.4, u), 1.3), (SH[0] - 0.7, SH[1], 0.75), 28
+    if shot == 's23': return (SH[0] - 1.4, SH[1] + A.lerp(7.4, 6.8, u), 1.5), (SH[0] - 1.4, SH[1], 0.6), 24   # dome + trench
     if shot == 's24a': return (TRENCH_OUT[0] - 2.2, TRENCH_OUT[1] - 2.8, 2.3), (ar[0] + 0.3, ar[1], 0.5), 35
     if shot == 's24b':
         f = ahead((ah[0], ah[1]), P['arjun_h'], A.lerp(1.15, 0.95, u))
@@ -593,7 +598,7 @@ def _keys_rot(root, bones, t, keys, axis_pitch=(1, 0, 0), axis_yaw=(0, 0, 1)):
 
 
 # animal acting: big cartoon eyes + brows over their own jaw/ear clips (film time, rewinds replay the same faces)
-BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.3, 'joy_closed'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
+BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.3, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
              (14.3, 'brave'), (15.9, 'uhoh'), (16.6, 'cold'), (17.8, 'panic'), (19.4, 'neutral'), (22.6, 'sleepy'),
              (24.0, 'sleepy'), (29.5, 'wonder'), (31.0, 'focus'), (58.0, 'focus'), (61.7, 'brave'), (68.4, 'scared'),
              (69.6, 'uhoh'), (72.0, 'neutral'), (74.0, 'cheeky'), (75.2, 'focus'), (80.0, 'happy')]
@@ -603,6 +608,7 @@ FOX_FACE = [(0.0, 'focus'), (11.0, 'cheeky'), (13.1, 'happy'), (13.4, 'scared'),
 
 def apply(shot, t):
     import bpy, toon as T, motion as M, nature as N, shots as S
+    from mathutils import Matrix
     O = T.O; W = O['W']
     cam = O['cam']
     bear = O['bear']; seal = O['seal']; fox = O['fox']; H = O['humans']
@@ -637,11 +643,21 @@ def apply(shot, t):
     A.reset_pose(seal)
     if ss.get('mouth'):
         bpy.context.view_layer.update()
-        hp = A.bone_world(bear, _bones('bear', 'head')); hr = math.radians(bs['h'])
-        ss = dict(ss, x=hp[0] + math.cos(hr) * 0.35, y=hp[1] + math.sin(hr) * 0.35, z=max(0.05, hp[2] - 0.45))
+        if ss['mouth'] == 'jaw':                           # seal's head held in the jaws, heading back toward the bear
+            jp = A.bone_world(bear, _bones('bear', 'jaw')); hr = math.radians(bs['h'])
+            ss = dict(ss, h=bs['h'] + 180.0, tgt=(jp[0] + math.cos(hr) * 0.06, jp[1] + math.sin(hr) * 0.06, jp[2] - 0.03))
+        else:
+            ss = dict(ss, tgt=(HOLE1[0], HOLE1[1], ss['head_z']))
+        ss = dict(ss, x=0.0, y=0.0, z=0.0)
     seal.location = (ss.get('x', 0), ss.get('y', 0), ss.get('z', -200) + (seal.get('z_foot_offset', 0) if ss['vis'] else 0))
-    seal.rotation_euler = (0, math.radians(-ss['pitch']), math.radians(ss['h'] + seal.get('face_deg', 0.0)))
+    # heading (world Z) * pitch (about the seal's own side axis) * the model's facing fix: pitch never rolls the seal
+    seal.rotation_euler = (Matrix.Rotation(math.radians(ss['h']), 3, 'Z') @ Matrix.Rotation(math.radians(-ss['pitch']), 3, 'Y')
+                           @ Matrix.Rotation(math.radians(seal.get('face_deg', 0.0)), 3, 'Z')).to_euler('XYZ')
     A.pose_clips(seal, ss['items'])
+    if ss.get('tgt'):                                      # put the seal's HEAD bone exactly on the target point
+        bpy.context.view_layer.update()
+        hp = A.bone_world(seal, _bones('seal', 'head'))
+        seal.location = tuple(seal.location[i] + ss['tgt'][i] - hp[i] for i in range(3))
     A.face(O['F_seal'], t, SEAL_FACE, seed=8)
 
     # ---------------- the fox
@@ -662,10 +678,19 @@ def apply(shot, t):
         ta = hs['act_t']
         for bk, rot in pose_at(ta, hs['pose']).items():
             A.bone_rot(root, _bones('human', bk), rot)
+        cur = [k for k in sorted(hs['pose'] or []) if k[0] <= ta]
+        if cur and cur[-1][1] == 'point':                # index finger straight (rest pose), the others stay curled:
+            arm_ = next(o for o in root.children_recursive if o.type == 'ARMATURE')   # reads as pointing, not a fist
+            for i in (1, 2, 3):
+                pb = arm_.pose.bones.get(f'index_0{i}_r')
+                if pb: pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
         hx = R['human'].get('head_axes', {'pitch': [1, 0, 0], 'yaw': [0, 1, 0]})
         _keys_rot(root, _bones('human', 'head'), ta, hs['head'], hx['pitch'], hx['yaw'])
         A.breath(root, t, 0.3, 0.012, bone=_bones('human', 'spine'))
         A.face(O['F_' + n], ta, hs['face'] or [(0, 'neutral')], seed=HUMANS.index(n))
+    ab = N.body_mesh('arjun'); k_ = H['arjun'].get('mitten_r_slot')   # Scene 6: glove off (40.5) until it flies back on (46.9)
+    if k_ is not None:
+        ab.material_slots[k_].material = T.MAT.get('arjun_skin' if 40.5 <= t < 46.9 else 'arjun_mitten_r') or ab.material_slots[k_].material
     O['scarf'].hide_render = t < 47.2
     O['phone'].hide_render = not (40.9 <= t < 42.4)
     O['flaregun'].hide_render = not (67.3 <= t < 72.0)
@@ -741,13 +766,14 @@ def apply(shot, t):
     A.show(SHd['bench'], t >= 51.0)
     M.grow(SHd['trench'], t, E['trench'], axis='xyz', dur=0.35) if t >= 50.0 else A.show(SHd['trench'], False)
     for nm in ('trench_wallA', 'trench_wallB'): O[nm].hide_render = t < E['trench']
+    if shot == 's23': O['trench_wallA'].hide_render = True          # cut-away: the near trench wall is cut off too
     air_on = shot == 's23'
     A.show(O['air'], air_on); A.show(O['therm_out'], air_on); A.show(O['therm_in'], air_on)
     if air_on:
         for c in O['air'].children:
             i = int(c.name[-1]); ph = ((t * 0.6) + i * 0.33) % 1.0
-            base_z = 0.6 if c.name.startswith('cold') else 0.7
-            c.location = (c.location[0], c.location[1], base_z - 0.55 * ph if c.name.startswith('cold') else base_z + 0.5 * ph)
+            cold = c.name.startswith('cold')
+            c.location = (c.location[0], c.location[1], 1.0 - 0.75 * ph if cold else 0.8 + 0.6 * ph)
         N.therm_level(O['therm_in'], t, [(55.0, 0.12), (56.5, 0.55)])
     # scene 8: footprints, flare
     A.footprints_upto(O['prints'], 1e9, on=t >= 55.0)
@@ -756,7 +782,7 @@ def apply(shot, t):
             height=2.2, burn=4.0)
     # scene 10: the 5 rules around Arjun + the number on the snow
     ring = O['rules']
-    if t >= 83.0:
+    if t >= 83.0 and shot != 's33':                    # s33 is a close-up: the ring's icons would sit right on the lens
         ring.location = (hs_a['x'], hs_a['y'], 1.05)
         for i, c in enumerate(sorted(ring.children, key=lambda o: o.name)):
             a_ = math.radians(H_CAM - 90 + i * 45)
@@ -774,5 +800,7 @@ def apply(shot, t):
     P = dict(bear=(bs['x'], bs['y'], 0.0), bear_h=bs['h'], bear_head=tuple(A.bone_world(bear, _bones('bear', 'head'))),
              arjun=(hs_a['x'], hs_a['y'], 0.0), arjun_h=hs_a['h'], arjun_head=tuple(ah),
              hand=tuple(A.bone_world(H['arjun'], _bones('human', 'hand_r'))))
+    fm = O['F_bear']['root'].matrix_world                # the bear's FACE frame (the head turns away from the body heading)
+    P['bear_face'] = tuple(fm.translation); P['bear_face_fw'] = tuple(fm.col[0][:3])
     loc, tgt, lens = cam_spec(shot, t, P)
     T.look(cam, loc, tgt, lens)

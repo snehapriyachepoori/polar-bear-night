@@ -181,6 +181,18 @@ def sphere(name, r, loc, m, parent=None, scale=(1, 1, 1), seg=16):
     o = mesh(name, bm, m, parent, loc); o.scale = scale; return o
 
 
+def torus(name, R, r, loc, m, parent=None, rot=(0, 0, 0), seg=32, seg2=10):
+    """ring in the object's XY plane (bmesh: no bpy.ops, whose undo push copied the whole file, ~1.4 GB each)"""
+    bm = bmesh.new(); rows = []
+    for i in range(seg):
+        a = math.tau * i / seg; rows.append([bm.verts.new(((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a),
+                                                            r * math.sin(b))) for b in [math.tau * j / seg2 for j in range(seg2)]])
+    for i in range(seg):
+        for j in range(seg2):
+            bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % seg2], rows[i][(j + 1) % seg2]))
+    o = mesh(name, bm, m, parent, loc); o.rotation_euler = rot; return o
+
+
 def box(name, size, loc, m, parent=None, rot=(0, 0, 0)):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
@@ -366,14 +378,24 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
         if not v.groups: return 'parka'
         g = max(v.groups, key=lambda x: x.weight); n = gname.get(g.group, '')
         if n.startswith(SKIN_BONES): return 'skin'
-        if n.startswith(HAND_BONES): return 'mitten'
+        if n.startswith(HAND_BONES): return 'mitten_r' if n.endswith('_r') else 'mitten'
         if n.startswith(LEG_BONES): return 'trousers'
         if n.startswith(FOOT_BONES): return 'boots'
         return 'parka'
     vp = [part(v) for v in me.vertices]
-    cols = dict(parka=parka, skin=skin, mitten=mitten, trousers=trousers, boots=boots)
+    hb0 = next((b for b in arm.data.bones if b.name.lower().startswith('head')), None)
+    if hb0 is not None:                                 # scalp above the brows and the back of the head = HOOD cloth,
+        hm = (arm.matrix_world @ hb0.head_local + arm.matrix_world @ hb0.tail_local) / 2   # so no bald crown shows
+        for i, v in enumerate(me.vertices):             # above/inside the fur ring (face frame = head-bone midpoint)
+            if vp[i] != 'skin' or not v.groups: continue
+            if not gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head'): continue
+            p = body.matrix_world @ v.co
+            if p.z > hm.z + 0.058 or p.x < hm.x + 0.01: vp[i] = 'hood'
+    cols = dict(parka=parka, skin=skin, mitten=mitten, mitten_r=mitten, trousers=trousers, boots=boots,
+                hood=tuple(x * 0.9 for x in parka))
     order = list(cols); me.materials.clear()
     for k in order: me.materials.append(T.toon(f'{root.name}_{k}', cols[k]))
+    root['mitten_r_slot'] = order.index('mitten_r')      # anim swaps this slot to skin while the glove is off
     for poly in me.polygons:
         ps = [vp[i] for i in poly.vertices]; poly.material_index = order.index(max(set(ps), key=ps.count))
     vg = body.vertex_groups.new(name='puffy')
@@ -381,18 +403,18 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
         w = 1.0 if k == 'parka' else 0.45 if k == 'trousers' else 0.0
         if w: vg.add([i], w, 'REPLACE')
     d = body.modifiers.new('puffy', 'DISPLACE'); d.strength = puff; d.mid_level = 0.0; d.vertex_group = 'puffy'
+    ia = next((i for i, m in enumerate(body.modifiers) if m.type == 'ARMATURE'), -1)   # right after the armature: after the
+    body.modifiers.move(len(body.modifiers) - 1, ia + 1)        # subsurf it dragged all 65 bone groups along (+1.4 GB a person)
     # head centre + radius from the skin vertices in rest pose
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
-    hv = [body.matrix_world @ v.co for v, k in zip(me.vertices, vp) if k == 'skin' and gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head')]
+    hv = [body.matrix_world @ v.co for v, k in zip(me.vertices, vp) if k in ('skin', 'hood') and gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head')]
     c = sum(hv, Vector()) / max(1, len(hv)); r = max(0.06, max((Vector((p.x - c.x, p.y - c.y, 0)).length for p in hv), default=0.1))
     fw = Vector((1, 0, 0)); side = Vector((0, 1, 0)); up = Vector((0, 0, 1))
     hb = next((b for b in arm.data.bones if b.name.lower().startswith('head')), None)
     pm = _fm(root.name + '_hood', tuple(x * 0.9 for x in parka)); fm = _fm(root.name + '_fur', fur)
-    hood = sphere(root.name + '_hoodshell', r * 1.22, tuple(c - fw * r * 0.55 + up * r * 0.05), pm, None, (1.0, 1.05, 1.08), 24)
-    trim = bpy.data.objects.new(root.name + '_furring', None)
-    bpy.ops.mesh.primitive_torus_add(major_radius=r * 1.02, minor_radius=r * 0.24, major_segments=32, minor_segments=10,
-                                     location=tuple(c + fw * r * 0.55 + up * r * 0.05), rotation=(0, math.pi / 2, 0))
-    trim = bpy.context.active_object; trim.name = root.name + '_furring'; trim.data.materials.append(fm)
+    hood = sphere(root.name + '_hoodshell', r * 1.25, tuple(c - fw * r * 0.45 - up * r * 0.12), pm, None, (1.0, 1.05, 1.12), 24)
+    trim = torus(root.name + '_furring', r * 0.97, r * 0.27, tuple(c + fw * r * 0.58 - up * r * 0.62), fm, rot=(0, math.pi / 2, 0))   # centred on the face (brows..mouth), crown under the hood
+    bpy.context.view_layer.update()                    # matrix_world of the new hood/ring must be current before parenting
     for o in (hood, trim):
         mw = o.matrix_world.copy(); o.parent = arm
         if hb: o.parent_type = 'BONE'; o.parent_bone = hb.name
@@ -403,7 +425,7 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
 
 
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
-             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None):
+             mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None, inset=0.05, eye_depth=0.55):
     """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
     A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
     Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
@@ -443,6 +465,8 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     P['sweat'] = sphere(f'{name}_sweat', r * 0.07, (r * 0.7, r * 0.72, r * 0.45), sweat_m, fr, (1, 1, 1.5), 10)
     for mname in (MOUTHS if mouths else ()):         # animals keep their own jaw
         P['m_' + mname] = _mouth_mesh(f'{name}_m_{mname}', mname, r, mouth_m, fr, (r * 0.93, 0, -r * 0.40))
+    F['inset'] = inset
+    for tag in 'LR': P['eye' + tag].scale.x = eye_depth          # animals: flatter eyes that stay inside the silhouette
     if body is not None: _snap_face(F, body, mw)
     for o in P.values(): o.visible_shadow = False
     T.noink(P['pale'], P['blushL'], P['blushR'], P['hlL'], P['hlR'])
@@ -463,9 +487,11 @@ def _snap_face(F, body, mw):
         return (mw.inverted() @ hit[0]).x if hit[0] is not None else None
     for tag in 'LR':
         e0 = P['eye' + tag].location; xs = surf(e0.y, e0.z)
-        if xs is not None:                             # eyeball centre 0.05 r under the surface: a full dome shows
-            d = xs - 0.05 * r - e0.x
-            for k in ('eye', 'pup', 'hl', 'lid'): P[k + tag].location.x += d
+        if xs is not None:                             # eyeball centre `inset` r under the surface: a dome shows
+            d = xs - F.get('inset', 0.05) * r - e0.x
+            for k in ('eye', 'lid'): P[k + tag].location.x += d
+        front = P['eye' + tag].location.x + r * 0.30 * P['eye' + tag].scale.x      # pupil + highlight ON the eye's front
+        P['pup' + tag].location.x = front - 0.03 * r; P['hl' + tag].location.x = front + 0.005 * r
         for k, m in (('brow', 0.06), ('blush', 0.03)):
             o = P[k + tag]; xs = surf(o.location.y, o.location.z)
             if xs is not None: o.location.x = xs + m * r

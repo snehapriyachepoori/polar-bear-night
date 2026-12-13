@@ -288,292 +288,313 @@
    "rest": {},
    "rub": {
     "upperarm_r": [
-     0,
-     0,
-     55
+     43.3,
+     -24.9,
+     35.5
     ],
     "lowerarm_r": [
-     0,
-     0,
-     70
+     30.5,
+     -3.7,
+     7.9
     ],
     "upperarm_l": [
-     0,
-     0,
-     -55
+     38.2,
+     7.2,
+     -11.3
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -70
+     66.7,
+     4.5,
+     -7.3
     ]
    },
    "pour": {
     "upperarm_r": [
-     0,
-     0,
-     45
+     62.9,
+     -14.9,
+     24.5
     ],
     "lowerarm_r": [
-     0,
-     20,
-     40
+     4.7,
+     0.1,
+     -1.6
     ]
    },
    "stir": {
     "upperarm_r": [
-     0,
-     0,
-     40
+     53.1,
+     -17.2,
+     27.2
     ],
     "lowerarm_r": [
-     0,
-     0,
-     60
+     3.4,
+     -0.1,
+     0.7
     ]
    },
    "carry": {
     "upperarm_r": [
-     0,
-     0,
-     35
+     53.7,
+     -16.4,
+     26.3
     ],
     "lowerarm_r": [
-     0,
-     0,
-     80
+     3.4,
+     -0.0,
+     0.5
     ],
     "upperarm_l": [
-     0,
-     0,
-     -35
+     30.1,
+     -0.1,
+     -0.3
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -80
+     46.3,
+     -1.8,
+     3.1
     ]
    },
    "mouth": {
     "upperarm_r": [
-     0,
-     0,
-     60
+     50.9,
+     -36.1,
+     47.5
     ],
     "lowerarm_r": [
-     0,
-     0,
-     120
+     55.8,
+     -10.6,
+     15.7
     ]
    },
    "phone": {
     "upperarm_r": [
-     0,
-     -40,
-     75
+     92.9,
+     -43.4,
+     48.6
     ],
     "lowerarm_r": [
-     0,
-     0,
-     40
+     -23.0,
+     -3.5,
+     1.4
     ]
    },
    "hand_look": {
     "upperarm_r": [
-     0,
-     0,
-     50
+     61.7,
+     -35.4,
+     47.3
     ],
     "lowerarm_r": [
-     0,
-     0,
-     90
+     36.0,
+     -3.8,
+     7.4
     ]
    },
    "thumbs": {
     "upperarm_r": [
-     0,
-     0,
-     40
+     53.5,
+     -16.3,
+     26.2
     ],
     "lowerarm_r": [
-     0,
-     0,
-     95
+     40.2,
+     -0.3,
+     0.5
     ]
    },
    "arms_up": {
     "upperarm_r": [
-     0,
-     0,
-     150
+     -76.7,
+     -79.6,
+     -79.6
+    ],
+    "lowerarm_r": [
+     -44.1,
+     -4.1,
+     -5.5
     ],
     "upperarm_l": [
-     0,
-     0,
-     -150
+     -78.2,
+     66.9,
+     79.3
+    ],
+    "lowerarm_l": [
+     -34.5,
+     3.6,
+     6.4
     ]
    },
    "clap": {
     "upperarm_r": [
-     0,
-     0,
-     120
+     62.7,
+     -36.0,
+     48.3
     ],
     "lowerarm_r": [
-     0,
-     0,
-     30
+     11.9,
+     -1.2,
+     7.0
     ],
     "upperarm_l": [
-     0,
-     0,
-     -120
+     70.6,
+     6.2,
+     -9.0
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -30
+     52.8,
+     -0.3,
+     0.4
     ]
    },
    "shout": {
     "upperarm_r": [
-     0,
-     0,
-     70
+     54.5,
+     -34.1,
+     46.7
     ],
     "lowerarm_r": [
-     0,
-     0,
-     110
+     66.5,
+     -8.0,
+     13.4
     ],
     "upperarm_l": [
-     0,
-     0,
-     -70
+     61.7,
+     24.3,
+     -39.2
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -110
+     89.8,
+     17.0,
+     -26.0
     ]
    },
    "aim": {
     "upperarm_r": [
-     0,
-     -10,
-     85
+     79.8,
+     -30.8,
+     45.6
     ],
     "lowerarm_r": [
-     0,
-     0,
-     5
+     -28.0,
+     0.3,
+     0.4
     ]
    },
    "high_five": {
     "upperarm_r": [
-     0,
-     0,
-     160
+     71.6,
+     79.7,
+     -74.2
     ],
     "lowerarm_r": [
-     0,
-     0,
-     10
+     -30.2,
+     -4.5,
+     -10.2
     ]
    },
    "bino": {
     "upperarm_r": [
-     0,
-     0,
-     70
+     58.8,
+     -37.4,
+     49.6
     ],
     "lowerarm_r": [
-     0,
-     0,
-     120
+     61.3,
+     -7.7,
+     12.4
     ],
     "upperarm_l": [
-     0,
-     0,
-     -70
+     67.9,
+     27.1,
+     -42.5
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -120
+     84.5,
+     16.0,
+     -24.7
     ]
    },
    "write": {
     "upperarm_r": [
-     0,
-     0,
-     40
+     42.5,
+     -24.2,
+     34.9
     ],
     "lowerarm_r": [
-     0,
-     0,
-     85
+     28.2,
+     -3.6,
+     8.3
     ],
     "upperarm_l": [
-     0,
-     0,
-     -30
+     28.7,
+     3.8,
+     -6.1
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -90
+     64.5,
+     2.2,
+     -3.4
     ]
    },
    "point": {
     "upperarm_r": [
-     0,
-     -15,
-     85
+     86.6,
+     -32.0,
+     47.2
     ],
     "lowerarm_r": [
-     0,
-     0,
-     0
+     -29.9,
+     -0.5,
+     0.3
     ]
    },
    "stretch": {
     "upperarm_r": [
-     0,
-     0,
-     165
+     -74.1,
+     -76.7,
+     -76.8
+    ],
+    "lowerarm_r": [
+     -43.9,
+     -3.8,
+     -6.2
     ],
     "upperarm_l": [
-     0,
-     0,
-     -165
+     -77.5,
+     62.2,
+     76.7
+    ],
+    "lowerarm_l": [
+     -35.9,
+     2.8,
+     5.5
     ]
    },
    "shiver": {
     "upperarm_r": [
-     0,
-     0,
-     40
+     22.1,
+     -31.3,
+     42.9
     ],
     "lowerarm_r": [
-     0,
-     0,
-     120
+     35.8,
+     -11.9,
+     23.7
     ],
     "upperarm_l": [
-     0,
-     0,
-     -40
+     29.3,
+     21.3,
+     -29.7
     ],
     "lowerarm_l": [
-     0,
-     0,
-     -120
+     55.1,
+     16.4,
+     -26.5
     ]
    }
   },
-  "note": "UAL1_Standard.glb (no root motion). No crawl clip in Standard: tunnel uses Crouch_Fwd_Loop."
+  "note": "UAL1_Standard.glb (no root motion). No crawl clip in Standard: tunnel uses Crouch_Fwd_Loop.",
+  "_poses_note": "arm poses solved numerically (2026-12 cloud round 2) for the face_deg=90 mannequin: each pose = the upperarm/lowerarm rotations (deg, bone-local, added on top of the clip) that put the hand at a target in the body frame (point/aim/phone: arm straight forward at chest-shoulder height; hand_look/bino/shout/mouth: in front of the face)."
  },
  "_face_note": "flat = our toon colour for the whole model (photo textures removed). face.r = face size; offset (m, forward/left/up from the head bone centre) places the face frame; pitch (deg) tilts it up to follow a sloped forehead; arctic.face_rig then snaps eyes/brows/blush/mouth onto the head surface in rest pose (offset[0] is overridden by the snap). face_deg measured: bear/fox face +X (0); human and seal face -Y in the glb (90).",
  "_speed_note": "speed = measured stride speed of each clip at film size (m/s a planted foot slides back), from inspect_assets.py cross-checked with the median stance-foot speed of all feet (2026-12 cloud check). anim.py keeps its own travel speeds (BWV/BRV/HWKV/HRNV) so story timing is unchanged; the clip plays faster/slower to match. Seal shuffle/swim: no feet, still guesses."

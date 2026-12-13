@@ -68,7 +68,8 @@ def build():
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
                                     mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))),
-                                    pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None)
+                                    pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None,
+                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3))
         return root
     bear = animal('bear', 'bear', HOLE1)
     seal = animal('seal', 'seal', (-4, 0))
@@ -177,9 +178,9 @@ def build():
     for nm, dy in (('wallA', 0.55), ('wallB', -0.55)):            # trench walls (the dug cold trap)
         T.ink(A.box('trench_' + nm, (2.4, 0.25, 0.35), (SH[0] - SH_R - 0.9, SH[1] + dy, 0.17), T.toon('snowblock', (0.96, 0.98, 1.0))), 0.006)
     O['air'] = air = A.empty('air', (SH[0], SH[1], 0))
-    for i in range(3):
-        A.arrow3d(f'cold{i}', 0.6, (0.35, 0.65, 1.0), air, (-SH_R - 0.4 - i * 0.5, 0, 0.6), (math.radians(180), 0, 0))
-        A.arrow3d(f'warm{i}', 0.6, (1.0, 0.55, 0.2), air, (-0.6 + i * 0.6, 0, 0.7), (0, 0, 0))
+    for i in range(4):                                  # blue sinks from the door down into the trench, orange rises
+        A.arrow3d(f'cold{i}', 0.75, (0.25, 0.55, 1.0), air, (-SH_R + 0.25 - i * 0.6, 0, 0.9), (math.radians(180), 0, 0), r=0.075)
+        A.arrow3d(f'warm{i}', 0.75, (1.0, 0.5, 0.12), air, (-0.75 + i * 0.5, 0.0, 0.9), (0, 0, 0), r=0.075)
     O['therm_out'] = N.thermometer('therm_out', (SH[0] - SH_R - 2.2, SH[1] - 1.2, 0), height=0.9, level=0.08)
     O['therm_in'] = N.thermometer('therm_in', (SH[0] + 0.4, SH[1] + 0.6, 0.5), height=0.9, level=0.55)
 
