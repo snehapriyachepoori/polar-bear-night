@@ -207,6 +207,7 @@ def bear_state(t):
     elif 68.9 <= t < 69.3: head = [(68.9, (18, 0)), (69.0, (30, -15)), (69.3, (5, 0))]          # flinch at the red burst
     st['head'] = head
     jaw = [(23.2, 0), (23.45, 32), (23.75, 32), (24.0, 0)] if 23.2 <= t < 24.0 else []
+    if t < 5.12: jaw = [(-10.0, -24), (5.12, -24)]                                           # belly wait: mouth shut, staring
     if 15.7 <= t < 21.0: jaw = [(t, 20 + 9 * math.sin(math.tau * 1.6 * t))]                   # panting after the charge
     elif 29.4 <= t < 31.4: jaw = [(29.4, 0), (29.6, -24), (31.2, -24), (31.4, 0)]           # Idle hangs the jaw open: closed (no fangs)
     elif t >= 87.0: jaw = [(87.0, 0), (87.3, -32), (99.0, -32)]                                          # the ending: calm, mouth closed
@@ -452,10 +453,10 @@ def cam_spec(shot, t, P):
         nz, hole = Vector(P['bear_nose']), Vector((HOLE1[0], HOLE1[1], 0.0))
         sn = Vector(P['bear_snout']); f = Vector((sn.x, sn.y, 0)).normalized(); sd = Vector((-f.y, f.x, 0))
         mid = nz.lerp(hole, 0.35)
-        cam = mid + f * 1.9 + sd * 0.75 + Vector((0, 0, 0.62 - mid.z))
+        cam = mid + f * 1.9 + sd * 0.35 + Vector((0, 0, 0.62 - mid.z))
         return tuple(cam), tuple(mid + Vector((0, 0, 0.22))), A.lerp(35, 40, A.smooth(u))   # noticeable push-in
     if shot == 's02':                                    # still wide-ish, but the bear >= 30% of the frame height: snow piles read
-        c = (bx - 0.3, by, 0.35); a_ = math.radians(bhd + 125)
+        c = (bx - 0.3, by, 0.35); a_ = math.radians(bhd + 60)          # front-side: face + the snow on its back
         return (c[0] + 2.7 * math.cos(a_), c[1] + 2.7 * math.sin(a_), 1.2), c, 24
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
@@ -547,7 +548,7 @@ def cam_spec(shot, t, P):
             return c, (ah[0] + hx * 0.3, ah[1] + hy * 0.3, ah[2] - 0.25), 40
         # part 2 (cut): the chase, long lens on the bear -> him line: him big in front, the galloping bear behind
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        c = (ar[0] + ux * 6.0 - uy * 1.2, ar[1] + uy * 6.0 + ux * 1.2, 1.4)
+        c = (ar[0] + ux * 6.0 + uy * 1.2, ar[1] + uy * 6.0 - ux * 1.2, 1.4)
         return c, (ar[0] - ux * 6.0, ar[1] - uy * 6.0, 0.9), 60
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
@@ -690,10 +691,10 @@ def apply(shot, t):
         bpy.context.view_layer.update()
         nz = FPb['nose'].matrix_world.translation; sn = Vector(bear_snout())
         for i, p_ in enumerate(sg_.children):
-            u_ = ((t - 29.55) / 0.45 + p_['ph']) % 1.0; lane = (i % 3 - 1) * 0.07
+            u_ = ((t - 29.55) / 0.45 + p_['ph']) % 1.0; lane = (i % 3 - 1) * 0.14
             side = Vector((-sn.y, sn.x, 0)).normalized()
             p_.location = nz + sn * (0.75 * (1 - u_) + 0.05) + side * lane * (1 - u_) + Vector((0, 0, 0.04 * (i % 3 - 1) * (1 - u_)))
-            p_.rotation_euler = sn.to_track_quat('X', 'Z').to_euler(); p_.scale = (3.0, 0.7, 0.7)
+            p_.rotation_euler = sn.to_track_quat('X', 'Z').to_euler(); p_.scale = (2.2, 0.45, 0.45)
     for k in ('mouth_in', 'tongue'):
         if k in O['F_bear']['parts']: O['F_bear']['parts'][k].hide_render = not mo
     for nm in ('fox', 'seal'):                                  # their mouths stay closed (lip line only)
@@ -796,7 +797,8 @@ def apply(shot, t):
     bh = A.bone_world(bear, _bones('bear', 'head'))
     sn = bear_snout()                                   # out of the real nose tip (not ahead of the body heading)
     A.puffs(O['breath_bear'], t, (bh[0] + sn[0] * 0.62, bh[1] + sn[1] * 0.62, max(0.06, bh[2] + sn[2] * 0.62)),
-            shot in ('s04a', 's12', 's25') or (shot == 's01' and t >= 0.95), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0),
+            shot in ('s04a', 's12', 's25') or (shot == 's01' and t >= 0.95), rise=0.06 if shot == 's01' else 0.15, spread=0.15,
+            life=1.2 if shot == 's01' else 2.2, wind=(0.15, 0, -0.05) if shot == 's01' else (-0.2, 0, 0),
             t0=0.95 if shot == 's01' else 0.0)
     ah = A.bone_world(H['arjun'], _bones('human', 'head'))
     A.puffs(O['breath_h'], t, (ah[0] + math.cos(math.radians(hs_a['h'])) * 0.2, ah[1] + math.sin(math.radians(hs_a['h'])) * 0.2, ah[2] - 0.1),
