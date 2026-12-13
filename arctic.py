@@ -737,7 +737,7 @@ def face(F, t, keys, seed=0, talk=None):
 
 
 # ================================================================== world
-SNOW = (0.94, 0.97, 1.0); ICE = (0.74, 0.88, 0.98); SEA = (0.20, 0.50, 0.78); DEEP = (0.06, 0.18, 0.36)
+SNOW = (0.94, 0.97, 1.0); ICE = (0.74, 0.88, 0.98); SEA = (0.12, 0.45, 0.85); DEEP = (0.06, 0.18, 0.36)
 
 
 def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), seed=3, holes=(), leads=(), ridges=()):
@@ -785,14 +785,14 @@ def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), s
     T.noink(g, slab, wb, lid)                           # their straight edges drew a box outline in the top view (s06)
     W['holes'] = []
     for i, (x, y, r) in enumerate(holes):
-        h = cyl(f'hole{i}', r, 0.004, (x, y, 0.006), emit_mat('holewater', (0.04, 0.08, 0.16), 1.0), seg=28)   # dark water,
+        h = cyl(f'hole{i}', r, 0.004, (x, y, 0.006), emit_mat('holewater', (0.043, 0.224, 0.329), 1.0), seg=28)   # dark water,
         T.noink(h); W['holes'].append(h)                                                                         # flush with the snow
-        rim = cyl(f'hole{i}_rim', r * 1.16, 0.004, (x, y, 0.003), T.toon('rim', (0.80, 0.92, 1.0)), seg=28)   # thin icy rim
+        rim = cyl(f'hole{i}_rim', r * 1.16, 0.004, (x, y, 0.003), T.toon('rim', (0.55, 0.95, 1.0), shade=0.85, shade_tint=(0.9, 1.0, 1.0)), seg=28)   # thin icy rim
         rim.scale = (1, 1, 1); W['holes'].append(rim)
     for i, ((x0, y0), (x1, y1), w) in enumerate(leads):
         L = math.dist((x0, y0), (x1, y1)); a = math.atan2(y1 - y0, x1 - x0)
         b = box(f'lead{i}', (L, w, 0.04), ((x0 + x1) / 2, (y0 + y1) / 2, 0.0), sea, rot=(0, 0, a)); T.noink(b)
-    iceb = T.toon('ice_block', (0.74, 0.94, 0.97), shade=0.86, shade_tint=(0.94, 1.0, 1.02))   # pale cyan, not lavender
+    iceb = T.toon('ice_block', (0.557, 0.902, 0.941), shade=0.6, shade_tint=(0.6, 1.0, 1.1))   # turquoise #8EE6F0, cyan shade
     for i, ((x0, y0), (x1, y1), hgt) in enumerate(ridges):
         n = int(math.dist((x0, y0), (x1, y1)) / 1.4)
         for j in range(n):
@@ -826,7 +826,7 @@ def sky_time(t, keys, sun=None):
         sun.rotation_euler = Euler((math.radians(90 - el), 0, math.radians(yaw)))
 
 
-def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.35, 1.0, 0.6), col2=(0.55, 0.45, 1.0)):
+def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.235, 1.0, 0.627), col2=(0.18, 0.9, 0.9), col3=(0.878, 0.298, 1.0)):
     """Three curtain ribbons high in the sky (emissive, see-through at the bottom). aurora_wave() moves them."""
     g = empty(name, center)
     for i in range(n):
@@ -837,7 +837,7 @@ def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.35, 1.0, 0
             x = -width / 2 + width * j / seg
             bot.append(bm.verts.new((x, i * 14, 0))); top.append(bm.verts.new((x, i * 14, 18 + 6 * i)))
         for j in range(seg): bm.faces.new((bot[j], bot[j + 1], top[j + 1], top[j]))
-        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', col if i != 1 else col2, 1.6, 0.42), g, smooth_shade=True)
+        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', (col, col2, col3)[i % 3], 2.2, 0.6), g, smooth_shade=True)
         T.noink(o); o.visible_shadow = False; o['seed'] = i * 1.7; o['row'] = i * 14.0
     return g
 

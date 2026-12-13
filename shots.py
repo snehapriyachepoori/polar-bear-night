@@ -156,7 +156,8 @@ def float_pose(t, t0, base, bob=0.06, spin_deg_s=30.0, tilt_deg=12.0):
     return loc, rot
 
 
-def sky_stage(name='skystage', center=(600, 0, 0), radius=8.0, top=(0.55, 0.78, 0.98), bottom=(0.93, 0.96, 1.0),
+def sky_stage(name='skystage', center=(600, 0, 0), radius=8.0, top=(0.18, 0.486, 0.965), bottom=(0.498, 0.89, 0.94),   # #2E7CF6 / #7FE3F0
+             
               clouds=6):
     """A clean sky bubble far from the set (x = 600): the hero object (ball, stick, tooth, grass blade,
     nail) floats in it, big, turning slowly, before the camera dives in or cuts it open. Cut to it on the

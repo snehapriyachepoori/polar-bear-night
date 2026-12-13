@@ -35,7 +35,7 @@ SKY_LAYERS = (600.0, -60.0, 0.0)
 WIND = (-1.0, 0.0)                # the wind blows toward -X (west)
 
 BEAR_COL = (0.96, 0.92, 0.80)
-PARKA = {'arjun': (0.88, 0.22, 0.20), 'meera': (0.22, 0.45, 0.88), 'sam': (0.25, 0.68, 0.35)}
+PARKA = {'arjun': (0.898, 0.224, 0.208), 'meera': (0.18, 0.722, 0.447), 'sam': (0.118, 0.533, 0.898)}   # #E53935 #2EB872 #1E88E5
 
 
 def rig_map():
@@ -137,7 +137,7 @@ def build():
     S.cut_open(O['hair_cut'], SKY_HAIR, normal=(0, -1, 0), cap_col=(0.85, 0.93, 1.0))   # camera side cut away: it is HOLLOW
     O['hair'] = hair
     S.sky_stage('sky_skin', SKY_SKIN, radius=9)
-    O['skin'] = N.skin_section('skin', SKY_SKIN, size=(3.0, 2.0), layers=[('muscle', 0.5, (0.78, 0.25, 0.25)), ('fat', 1.0, (0.98, 0.90, 0.62)),
+    O['skin'] = N.skin_section('skin', SKY_SKIN, size=(3.0, 2.0), layers=[('muscle', 0.5, (0.91, 0.314, 0.29)), ('fat', 1.0, (1.0, 0.788, 0.235)),
                                                                            ('skin', 0.15, (0.10, 0.10, 0.12))])
     O['skin'].location = (SKY_SKIN[0], SKY_SKIN[1], SKY_SKIN[2] - 1.0)
     # ruler next to the fat layer
@@ -202,8 +202,8 @@ def build():
     # sky stage: parka layers vs bear layers
     S.sky_stage('sky_layers', SKY_LAYERS, radius=9)
     lay = A.empty('layers', SKY_LAYERS)
-    for side, cols, labels in ((-1, [(0.88, 0.22, 0.20), (0.95, 0.80, 0.30), (0.96, 0.96, 0.96)], 'parka'),
-                               (1, [(0.97, 0.96, 0.92), (0.10, 0.10, 0.12), (0.98, 0.90, 0.62)], 'bear')):
+    for side, cols, labels in ((-1, [(0.898, 0.224, 0.208), (0.95, 0.76, 0.19), (0.96, 0.96, 0.96)], 'parka'),
+                               (1, [(0.957, 0.933, 0.863), (0.10, 0.10, 0.12), (1.0, 0.788, 0.235)], 'bear')):
         for i, c in enumerate(cols):
             o = A.cyl(f'lay_{labels}{i}', 1.0 - 0.22 * i, 2.4, (0, side * 1.25, 0), T.toon(f'lay_{labels}{i}_m', c), lay, seg=40)
             T.ink(o, 0.008)
@@ -218,8 +218,8 @@ def build():
         T.ink(A.box('trench_' + nm, (2.4, 0.25, 0.35), (SH[0] - SH_R - 0.9, SH[1] + dy, 0.17), T.toon('snowblock', (0.96, 0.98, 1.0))), 0.006)
     O['air'] = air = A.empty('air', (SH[0], SH[1], 0))
     for i in range(4):                                  # blue sinks from the door down into the trench, orange rises
-        A.arrow3d(f'cold{i}', 0.75, (0.25, 0.55, 1.0), air, (-SH_R + 0.25 - i * 0.6, 0, 0.9), (math.radians(180), 0, 0), r=0.075)
-        A.arrow3d(f'warm{i}', 0.75, (1.0, 0.5, 0.12), air, (-0.75 + i * 0.5, 0.0, 0.9), (0, 0, 0), r=0.075)
+        A.arrow3d(f'cold{i}', 0.75, (0.18, 0.486, 0.965), air, (-SH_R + 0.25 - i * 0.6, 0, 0.9), (math.radians(180), 0, 0), r=0.075)
+        A.arrow3d(f'warm{i}', 0.75, (1.0, 0.541, 0.165), air, (-0.75 + i * 0.5, 0.0, 0.9), (0, 0, 0), r=0.075)
     O['therm_out'] = N.thermometer('therm_out', (SH[0] - SH_R - 2.2, SH[1] - 1.2, 0), height=0.9, level=0.08)
     O['therm_in'] = N.thermometer('therm_in', (SH[0] + 0.4, SH[1] + 0.6, 0.5), height=0.9, level=0.55)
 

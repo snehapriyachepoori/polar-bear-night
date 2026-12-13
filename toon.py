@@ -38,6 +38,20 @@ def setup_render(res=(1080, 1920), fps=30, freestyle=True, line_px=1.6):
     lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(amb.outputs[0], mx.inputs[1]); nt.links.new(bg.outputs[0], mx.inputs[2])
     out = nt.nodes.new('ShaderNodeOutputWorld'); nt.links.new(mx.outputs[0], out.inputs[0]); O['sky'] = bg
+    # vertical sky gradient seen by the camera: horizon -> middle -> zenith (sky_grad() sets the 3 colours)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); ramp = nt.nodes.new('ShaderNodeValToRGB')
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], ramp.inputs['Fac'])
+    el = ramp.color_ramp.elements; el[0].position = 0.0; el[1].position = 0.55; el.new(0.22)
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260
+    nt.links.new(tc.outputs['Generated'], vo.inputs['Vector'])
+    st = nt.nodes.new('ShaderNodeMath'); st.operation = 'LESS_THAN'; st.inputs[1].default_value = 0.035   # tiny star dots
+    nt.links.new(vo.outputs['Distance'], st.inputs[0])
+    amt = nt.nodes.new('ShaderNodeMath'); amt.operation = 'MULTIPLY'; amt.inputs[1].default_value = 0.0; O['stars'] = amt
+    nt.links.new(st.outputs[0], amt.inputs[0])
+    add = nt.nodes.new('ShaderNodeMix'); add.data_type = 'RGBA'; add.blend_type = 'ADD'
+    nt.links.new(amt.outputs[0], add.inputs['Factor']); nt.links.new(ramp.outputs['Color'], add.inputs['A'])
+    add.inputs['B'].default_value = (1.0, 1.0, 0.95, 1)
+    nt.links.new(add.outputs['Result'], bg.inputs[0]); O['sky_ramp'] = ramp
     # one sun gives the single crisp cast shadow seen in the references
     sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.0; sun.angle = math.radians(2)
     so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so)
@@ -71,7 +85,24 @@ def lin(c):
 
 
 def sky(col):
-    O['sky'].inputs[0].default_value = (*lin(col), 1)
+    sky_grad(col, col, col)
+
+
+def sky_grad(horizon, mid, top):
+    el = O['sky_ramp'].color_ramp.elements                # sorted by position: 0.0 horizon, 0.22 mid, 0.55 zenith
+    for e, c in zip(el, (horizon, mid, top)): e.color = (*lin(c), 1)
+
+
+def stars(k):
+    O['stars'].inputs[1].default_value = k
+
+
+def retint(name, lit, shade):
+    """re-colour a toon material for this frame (snow / ice take the sky's colour: pink dawn, gold morning, blue night)"""
+    m = MAT.get(name)
+    if not m: return
+    ramp = next(n for n in m.node_tree.nodes if n.type == 'VALTORGB'); e = ramp.color_ramp.elements
+    e[0].color = (*lin(shade), 1); e[1].color = (*lin(lit), 1)
 
 
 # ------------------------------------------------------------------ materials

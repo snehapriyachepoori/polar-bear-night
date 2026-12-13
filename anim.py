@@ -590,6 +590,34 @@ SKY = [(0.0, (0.95, 0.80, 0.76), 8, -60), (1.6, (0.95, 0.80, 0.76), 8, -60), (2.
        (57.5, (0.06, 0.10, 0.22), 35, -140), (58.5, (0.40, 0.52, 0.75), 12, -100), (71.5, (0.52, 0.62, 0.82), 14, -100),
        (72.5, (0.99, 0.86, 0.62), 10, -80), (90.0, (1.0, 0.90, 0.70), 14, -80)]
 PILE = [(1.6, 0.34), (2.17, 0.34), (2.2, 0.67), (2.77, 0.67), (2.8, 1.0), (5.29, 1.0), (5.31, 0.0)]   # 3 clear steps in s02
+# sky gradient (horizon, middle, zenith) and the environment tint it throws on the snow / ice (lit, shade):
+DAWN = ((1.0, 0.541, 0.314), (1.0, 0.369, 0.541), (0.42, 0.294, 0.784))          # #FF8A50 -> #FF5E8A -> #6B4BC8
+DAWN_B = ((1.0, 0.47, 0.30), (0.92, 0.30, 0.50), (0.36, 0.24, 0.68))              # the sun drops (hook cut 2)
+DAWN_C = ((0.95, 0.38, 0.30), (0.78, 0.25, 0.50), (0.27, 0.18, 0.55))             # and again (hook cut 3)
+DUSK = ((0.85, 0.40, 0.45), (0.50, 0.30, 0.60), (0.20, 0.15, 0.45))
+NIGHT_SKY = ((0.075, 0.29, 0.42), (0.06, 0.17, 0.32), (0.043, 0.07, 0.25))        # #134A6B -> #0B1240
+DAWN2 = ((1.0, 0.72, 0.55), (0.92, 0.55, 0.70), (0.48, 0.36, 0.82))              # violet -> peach
+MORNING = ((1.0, 0.765, 0.302), (1.0, 0.88, 0.62), (0.561, 0.827, 1.0))           # #FFC34D -> #8FD3FF
+SKYG = [(0.0, DAWN), (2.15, DAWN), (2.2, DAWN_B), (2.75, DAWN_B), (2.8, DAWN_C), (3.4, DAWN_C), (4.6, DAWN), (14.0, DAWN),
+        (23.5, DUSK), (24.0, NIGHT_SKY), (57.5, NIGHT_SKY), (58.5, DAWN2), (71.5, DAWN2), (72.5, MORNING), (90.0, MORNING)]
+E_DAWN = ((1.0, 0.93, 0.92), (0.435, 0.627, 0.941), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))   # snow lit/shade, ice lit/shade
+E_NIGHT = ((0.62, 0.72, 0.98), (0.227, 0.373, 0.816), (0.30, 0.60, 0.82), (0.12, 0.30, 0.62))
+E_DAWN2 = ((1.0, 0.92, 0.90), (0.47, 0.60, 0.95), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
+E_MORN = ((1.0, 0.97, 0.86), (0.435, 0.627, 0.941), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
+ENV = [(0.0, E_DAWN), (23.5, E_DAWN), (24.0, E_NIGHT), (57.5, E_NIGHT), (58.5, E_DAWN2), (71.5, E_DAWN2), (72.5, E_MORN), (90.0, E_MORN)]
+
+
+def env_colours(t):
+    """sky gradient + snow / ice tint for time t (every set, never one flat colour; shadows a saturated blue)"""
+    import toon as T
+    flat = lambda v: tuple(x for c in v for x in c)
+    sk = A.keys_value(t, [(k, flat(v)) for k, v in SKYG]); T.sky_grad(sk[0:3], sk[3:6], sk[6:9])
+    ev = A.keys_value(t, [(k, flat(v)) for k, v in ENV])
+    for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6])
+    for nm in ('ice', 'ice_block'): T.retint(nm, ev[6:9], ev[9:12])
+    T.stars(A.keys_value(t, [(23.6, 0.0), (24.0, 0.9), (57.5, 0.9), (58.2, 0.0)]))
+
+
 SNOWFALL = [('s01', 'light'), ('s02', 'light'), ('s04a', 'light'), ('s04b', 'light'), ('s12', 'heavy'), ('s14a', 'light'),
             ('s14b', 'light'), ('s21', 'storm'), ('s22', 'light')]
 NIGHT = (24.0, 58.0)
@@ -653,7 +681,7 @@ def apply(shot, t):
     bear = O['bear']; seal = O['seal']; fox = O['fox']; H = O['humans']
 
     # ---------------- sky, night, aurora, tent glow, snowfall
-    A.sky_time(t, SKY)
+    A.sky_time(t, SKY); env_colours(t)
     night = NIGHT[0] <= t < NIGHT[1]
     A.aurora_wave(O['aurora'], t, on=night)
     O['tent_glow'].hide_render = not night

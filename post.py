@@ -329,7 +329,10 @@ def frame(f):
         acc = im * wgt if acc is None else acc + im * wgt
     for g in GRADES:                                     # season / night colour grade, eased in and out over 0.4 s
         a_, b_ = g['t']; k = min(sm((t - a_ + 0.2) / 0.4), sm((b_ + 0.2 - t) / 0.4))
-        if k > 0: acc = acc * (1 + (np.array(g['mul'], np.float32) - 1) * k)
+        if k > 0:
+            acc = acc * (1 + (np.array(g['mul'], np.float32) - 1) * k)
+            if g.get('sat'):                             # keep characters saturated under the night tint
+                lum = acc.mean(axis=2, keepdims=True); acc = lum + (acc - lum) * (1 + (g['sat'] - 1) * k)
     if MODE == 'build': acc = acc * (1 + grain()[..., None])
     img = Image.fromarray(np.clip(acc, 0, 255).astype(np.uint8)).convert('RGBA')
     for s in STICK: sticker(img, s, t)
