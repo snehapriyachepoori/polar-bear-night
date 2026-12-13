@@ -1,6 +1,6 @@
 """python render.py -- OUTDIR start end step [scale] [times]      (bpy package; or blender -b --python render.py -- ...)
 Renders every (frame, shot) image the dissolve plan needs -> OUTDIR/{f:04d}_{shot}.png
-- step must be 1 for the final render (every frame at 30 fps; never render every 2nd frame and double it).
+- step must be 1 for the final render (every frame at 60 fps; never render every 2nd frame and double it).
 - Skips images already on disk, so a crashed worker can simply be started again.
 - If cut.py exists (a shortened version of a finished video), frames are on the NEW timeline and each shot
   is rendered at its ORIGINAL time (anim.py never changes). times = comma list of NEW-timeline seconds."""

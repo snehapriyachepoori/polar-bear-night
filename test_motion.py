@@ -1,5 +1,5 @@
 """Local check of the whole 90 s plan WITHOUT Blender (safe to run on the laptop):  python test_motion.py
-For every frame (30 fps) it checks:
+For every frame (60 fps) it checks:
   1. no errors in the planner
   2. no teleports inside a shot (jumps only at cuts and inside the two rewinds)
   3. natural clips: every walk/run/crawl plays at 0.5x-2.2x of its natural rate (else it looks rushed or floaty);

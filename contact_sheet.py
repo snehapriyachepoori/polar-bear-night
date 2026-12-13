@@ -17,6 +17,6 @@ d = ImageDraw.Draw(sheet)
 for i, (n, im) in enumerate(ims):
     f, shot = n[:-4].split('_', 1); x = 8 + (i % cols) * (TW + 8); y = 8 + (i // cols) * (TH + LH + 8)
     sheet.paste(im, (x, y))
-    d.text((x, y + TH + 2), f'{int(f) / 30:.1f}s  {shot}', fill=(255, 230, 120), font=font)
+    d.text((x, y + TH + 2), f'{int(f) / timing.FPS:.1f}s  {shot}', fill=(255, 230, 120), font=font)
     d.text((x, y + TH + 22), desc.get(shot, '')[:48], fill=(200, 200, 210), font=small)
 sheet.save(os.path.join(D, 'contact.jpg'), quality=88); print('contact', len(ims), sheet.size)

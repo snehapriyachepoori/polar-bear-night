@@ -13,7 +13,7 @@ INK = (0.04, 0.035, 0.04)
 
 
 # ------------------------------------------------------------------ render setup
-def setup_render(res=(1080, 1920), fps=30, freestyle=True, line_px=1.6):
+def setup_render(res=(1440, 2560), fps=60, freestyle=True, line_px=1.6):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     for eng in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE'):

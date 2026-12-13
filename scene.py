@@ -47,7 +47,7 @@ def build():
     import bpy, toon as T, motion as M, nature as N, arctic as A, shots as S
     from mathutils import Vector
     N.STYLE = 'ink'
-    sc = T.setup_render(fps=30)
+    sc = T.setup_render(fps=60)
     R = rig_map()
     O = T.O
     W = A.sea_ice(holes=HOLES + [(HOLE2[0], HOLE2[1], 0.35)], leads=[LEAD], ridges=[RIDGE,

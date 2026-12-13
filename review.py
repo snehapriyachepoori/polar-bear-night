@@ -3,7 +3,7 @@ usage: python review.py out.mp4 [project_dir=.]
 Writes review/contact_sheet.jpg (1 frame / 3 s) and review/report.txt, prints the report.
 
 Checks (each line ends PASS / WARN / FAIL):
-  1. format     1080x1920, 30 fps, duration = shots.json end (+-0.3 s), audio present
+  1. format     1440x2560, 60 fps, duration = shots.json end (+-0.3 s), audio present
   2. lag        duplicate frames (ffmpeg mpdecimate) < 2 %      (v1 beehive had 34 % = doubled 15 fps)
   3. motion     picture change per shot; flags shots under the low-motion line (boring for a viewer)
   4. brakes     camera speed drop at shot boundaries (eased cameras stop dead at every cut)
@@ -48,7 +48,7 @@ def frames_at(times, w=270):
 p = probe(); v = [s for s in p['streams'] if s['codec_type'] == 'video'][0]; aud = any(s['codec_type'] == 'audio' for s in p['streams'])
 dur = float(p['format']['duration']); num, den = map(int, v['r_frame_rate'].split('/')); fps = num / den
 shots = J('shots.json', []); want = shots[-1][2] if shots else dur
-say('format', v['width'] == 1080 and v['height'] == 1920 and abs(fps - 30) < 0.01 and aud and abs(dur - want) < 0.3,
+say('format', v['width'] == 1440 and v['height'] == 2560 and abs(fps - 60) < 0.01 and aud and abs(dur - want) < 0.3,
     f"{v['width']}x{v['height']} {fps:.2f} fps {dur:.2f} s (plan {want:.2f} s) audio={'yes' if aud else 'NO'}")
 
 # 2 lag: duplicate frames ------------------------------------------------------------------------

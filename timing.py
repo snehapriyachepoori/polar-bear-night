@@ -2,7 +2,7 @@
 Screenplay FIRST: these picture times are fixed; the voice lines are placed into the scenes by voice_place.py.
 python timing.py  prints the table."""
 END = 90.0
-FPS = 30
+FPS = 60
 
 # (shot, t0, t1, scene, what)   one row per camera set-up; hard cuts (style.json "xf": 0)
 SHOTS_FULL = [

@@ -27,7 +27,7 @@ N=$($PYPOST -c "
 try:
     import cut; assert cut.CUTS; print(cut.n_frames())
 except Exception:
-    import json; s = json.load(open('shots.json')); print(int(round(s[-1][2] * 30)))")
+    import json; s = json.load(open('shots.json')); print(int(round(s[-1][2] * 60)))")
 echo "started $(date)  workers=$W scale=$SC frames=$N" >> render_status.txt
 # Interleave: worker i renders frames i, i+W, i+2W ... so all workers finish TOGETHER.
 # (Splitting into halves left one worker idle for hours: the halves are not equally slow.)
@@ -46,6 +46,6 @@ echo "finished $(date)  frames on disk: $(ls frames | wc -l)" >> render_status.t
 
 $PYPOST post.py > logs/post.log 2>&1
 $PYPOST mix.py  > logs/mix.log 2>&1
-ffmpeg -y -framerate 30 -i final/%04d.png -i mix.wav -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p \
-  -vf "scale=1080:1920:flags=lanczos" -c:a aac -b:a 192k -af loudnorm=I=-14:TP=-1 -shortest -movflags +faststart "$OUT" > logs/encode.log 2>&1
+ffmpeg -y -framerate 60 -i final/%04d.png -i mix.wav -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p \
+  -vf "scale=1440:2560:flags=lanczos" -c:a aac -b:a 192k -af loudnorm=I=-14:TP=-1 -shortest -movflags +faststart "$OUT" > logs/encode.log 2>&1
 echo "done $(date)  $OUT: $(ls -la "$OUT" 2>/dev/null)" >> render_status.txt

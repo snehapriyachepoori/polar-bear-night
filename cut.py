@@ -12,7 +12,7 @@ Beehive CUTS were [(31.3, 39.7), (50.9, 65.9), (102.3, 109.8)] = queen excluder,
 """
 import json, os
 
-FPS = 30
+FPS = 60
 _STY = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'style.json')
 XF = json.load(open(_STY)).get('xf', 0.1) if os.path.exists(_STY) else 0.1   # 0 = hard cuts (screenplay-guide.md)
 CUTS = []                                 # e.g. [(31.3, 39.7), (50.9, 65.9)]
