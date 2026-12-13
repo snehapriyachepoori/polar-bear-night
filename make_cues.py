@@ -10,6 +10,7 @@ def st(a, b, kind, **k): S.append(dict(t=[a, b], kind=kind, **k))
 rules = [0.0, E['rule1'], E['rule2'], E['rule3'], E['rule4'], E['rule5'], 90.0]
 for i in range(6): st(rules[i], rules[i + 1], 'icons', n=5, done=i, shape='paw', x=0.5, y=0.065)
 # Scene 1
+st(0.0, 1.6, 'tag', text='1 night next to HIM?', sub='could YOU survive?', x=0.5, y=0.17)   # hook text from frame 1
 for i, (a, txt) in enumerate(((1.6, '1 h'), (2.2, '2 h'), (2.8, '3 h'))): st(a, a + 0.58, 'tag', text=txt, x=0.5, y=0.30)
 st(3.5, 4.6, 'label', text='breathing hole', x=0.5, y=0.42)
 # Scene 2
