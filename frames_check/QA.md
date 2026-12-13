@@ -1,50 +1,111 @@
-# QA round 4: 30 check stills (27 + hook stills at 0.0, 0.5, 2.0 s) vs SCREENPLAY.md, strict
+# QA round 5: 33 check stills + colour pass (C1-C7), strict
 
-Rendered in the cloud at half size; contact sheet `contact.jpg`. FAIL if the face or the story beat does not read at 270×480.
+Rendered in the cloud at half size (540x960). Contact sheet: `contact.jpg`. A still FAILs if its face or story beat does not read at 270x480.
+Model sheets (checked BEFORE the stills): `face_sheet.jpg`, `prop_sheet.jpg`, `size_lineup.jpg`, `bear_face.jpg`.
 
-| Still | Screenplay row | What the still shows | Result | Bear face (eye / nose / mouth) | Prop colours |
-|---|---|---|---|---|---|
-| 0.0 s01 (hook) | Row 1: bear frozen at the hole | Bear lying low, big black eye with brow, black nose, the hole fully in frame | PASS | eye, nose read; mouth closed (calm) | - |
-| 0.5 s01 (hook) | Row 1 | Same frame, a breath later; reads the same | PASS | as above | - |
-| 1.0 s01 | Row 1 | Same: the eye, nose and hole read at 270×480 | PASS | as above | - |
-| 2.0 s02 (hook) | Row 2: time jumps, wide, snow piles on its back | Very wide: the bear is a tiny shape far away and nothing reads at phone size. As the 2-second hook frame it is weak | FAIL (hook) | not readable (tiny) | tent/sleds tiny |
-| 5.3 s04b | Row 4: SNAP, head into the hole, snow burst | Bear from behind, head in the hole, snow cloud | PASS | in the hole (by design) | - |
-| 8.5 s06 | Row 6: top view, holes, path, bear | Lower crane at 20 mm: 5 big dark holes with rims, the dashed path, the seal icon, the bear in the centre | PASS | n/a (top view) | - |
-| 13.2 s07 | Row 7: bear eats, fox steals | Bear at the hole, seal, fox creeping in. The fox and seal faces are small at this distance | PASS | bear eye/nose read; fox and seal faces small | - |
-| 15.9 s08 | Row 8: skid, panting | Cream bear braking, mouth open (panting), black nose, eye | PASS | eye, nose, open mouth read | - |
-| 20.0 s10a | Row 10: hollow hair tube | Pale hollow tube cut open | PASS | - | - |
-| 21.2 s10b | Row 10: skin + fat | Fur, black skin, fat, ruler | PASS | - | - |
-| 25.0 s12 | Row 12: sleeps under the aurora | Curled cream bear, black nose, closed calm mouth, aurora | PASS | nose reads, eyes closed (asleep) | - |
-| 29.8 s14a | Row 14: wakes, head up to us, nose wrinkles, ears forward | The bear has got up (Idle): head up, black nose, open curious mouth with teeth, brow and eye. **The nose-wrinkle strokes do not show** | FAIL (no wrinkle) | eye, nose, mouth read | - |
-| 30.2 s14a | Row 14 | Same: the wake-up reads, the wrinkle does not | FAIL (no wrinkle) | eye, nose, mouth read | - |
-| 33.4 s15 | Row 15: cooks noodles at the tent door | Orange dome tent with 2 poles, dark door and guy lines; steel pot with noodles on a navy stove; teal cooler with white lid; sled with crate behind. The pot lid propped below the pot reads as a grey disc | PASS | - | palette OK |
-| 37.6 s17b | Row 17: cooks far from the tent | Steel pot of noodles, the orange tent and sled far behind | PASS | - | palette OK |
-| 41.0 s18 | Row 18: aurora selfie | Phone up, face, aurora | PASS | - | - |
-| 43.5 s19 | Row 19: bare hand, tips, window, face | Hand, body window, face | PASS | - | - |
-| 46.0 s20a | Row 20: layer cylinders | Both cylinders clean, no stray cloud blobs | PASS | - | - |
-| 52.6 s22 | Row 22: snow house, trench | Snow house, the three at the entrance, pale-cyan ridge blocks | PASS | - | ice OK |
-| 55.5 s23 | Row 23: cut-away | Whole cut-away in frame | PASS | - | - |
-| 59.0 s24a | Row 24: crawls out, stretches | Standing arms-up stretch, face clear, no scarf over the mouth | PASS | - | - |
-| 62.0 s26 | Row 26: he runs in fear, the bear gallops behind | Running pose, the bear far behind. **The camera sees the side of his hood: no panicked face** | FAIL (no face) | bear tiny | - |
-| 65.8 s27 | Row 27: group big, arms up | Bear's back in front, the three arms up | PASS | - | - |
-| 68.4 s28 | Row 28: flare between them and the bear | Orange streak with a glow | PASS | bear far | - |
-| 70.6 s28 | Row 28: the bear leaves, high five | Burst, group together, bear leaving | PASS | bear far | - |
-| 74.0 s29 | Row 29: bear back at a hole | Cream bear, big eye with brow, black nose, closed lip line | PASS | eye, nose, mouth read | - |
-| 78.5 s30 | Row 30: binoculars, notebook, flare gun | All three in frame: Arjun with black binoculars at his chest, Meera with the open notebook facing us, Sam packing the orange flare gun into a navy bag | PASS | - | palette OK |
-| 85.0 s32 | Row 32: 5 icons around him | 5 pure-white cards with ink, none cut by the frame: layers, house, flare, cooler, binoculars | PASS | - | palette OK |
-| 86.8 s33 | Row 33: points at you | Arjun points, face and brow clear; the edge of the orange tent at the left | PASS | - | - |
-| 88.5 s33 | Row 33: rack to the bear, which gets up and looks | No red blob. The bear stands centre-frame facing the camera, mouth soft-open | PASS | front view: eyes small on the sides, nose and mouth read | - |
+## Commit each file was rendered from
+| Files | Commit |
+|---|---|
+| 0060..2550 (27 stills: s02 to s32, incl. s14a x2, s26 x2) | f393382 |
+| 0000, 0015, 0030, 0042 (s01 x4), 2604, 2655 (s33 x2) | 91e3b84 (s01 camera to the side, s33 jaw -45) |
+| face_sheet.jpg | f393382 (sheets.py 5ae4bd1) |
+| bear_face.jpg | f393382 (t=88.0; its mouth predates the s33 jaw -45 in 91e3b84) |
+| prop_sheet.jpg, size_lineup.jpg | 91e3b84 |
+| contact.jpg, color_check | after the last still (91e3b84) |
 
-**26 PASS, 4 FAIL.**
+Between f393382 and 91e3b84 only the s01 camera, the s33 jaw (t >= 87) and sheets.py changed, so the f393382 stills show the latest fixes.
 
-## Done this round
-- The bear gets up into its standing Idle clip at 29.4 s (s14a) and 87.0 s (s33, facing Arjun and the camera). The ears snap forward at 29.55–29.7 s.
-- Animal faces (bear, fox, seal): 1.8× eyes with a pure-white sclera, a big black pupil, a white catch-light, a dark lid line and a thick dark brow; a glossy black nose with a highlight at the snout tip; a black lip line; a dark-red mouth and pink tongue that show only while the mouth is open (SNAP, panting in s08, sniffing in s14a, s33).
-- Bear fur: one cream-white #F4EEDC with a soft blue-lilac shade.
-- Props: a fixed palette (orange, teal, mustard, navy, wood, steel). Tent with poles, door flap and guy lines; steel pot with noodles and a fork on a stove with a flame ring; teal cooler; orange sleds with runners carrying a crate, a cooler and a bag; orange flare guns; open notebook; binoculars ×1.6; pale-cyan ridge and horizon ice with white tops; pure-white icon cards.
-- Staging: s01, s06, s24a, s30, s32 and s33 as asked. s20a clouds are hidden.
+## Sheets
+- **face_sheet.jpg** (6 heads x front/3/4/side x 16 expressions): PASS with notes.
+  - Bear, fox and seal: white oval, black pupil and catch-light; brows above the eyes. joy_closed now shows a dark closed-eye stroke (round 5's first pass had a grey or skin blob there; fixed in f393382).
+  - Human side views show only the hood shell and the edge of the face disc. The face is a front disc on the hood, so this is how the model is built (reported, not changed).
+- **bear_face.jpg** (front, 3/4, side at 88.0): PASS on placement. Each eye sits about 40% of the way from the nose to the ear base, just above the snout bridge, turned forward-out; brows directly above. The mouth is slightly open there (jaw -32); s33 now uses -45 and the 88.5 still shows it closed.
+- **prop_sheet.jpg**: PASS for the tent, stove and pot, cooler, sled, flare gun, bag, notebook, binoculars and phone, all in the PAL colours on the snow colour.
+  - Rule icons 3 and 4 read. Tiles 1, 2 and 5 are a sheet framing bug: the camera lands behind the card and sees Sam's bag.
+  - All 5 icons read in the s32 still (85.0).
+  - The flare gun reads as a block; the phone as a black slab.
+- **size_lineup.jpg** (ortho, 100 px = 1 m): PASS. Bear shoulder ~1.1 m, humans ~1.6 m, fox small, seal long. The seal is cut at the right edge of panel B.
 
-## Still failing, with the trade I'd make
-- **s14a nose wrinkle**: the strokes snap onto the snout top from the face frame, which sits about 50° off the real snout on this model, so they end up inside the head. Trade: drop the wrinkle and key a nose-twitch (a nose scale pulse) plus sniff lines (the existing smell-line puffs) at the nose.
-- **s26 face**: Arjun runs south and the bear comes from the west, so no camera gets his front and the bear in one frame. Trade: re-block his run toward the west/camera side (a path change), or split it into a face close-up and the bear chase.
-- **2.0 s s02 hook**: the screenplay's wide time-jump shot reads as empty at phone size. Trade: open on s01 for longer and start s02 closer (the bear big, snow piling on its back), or put the time-jump caption sticker on top.
+## Stills
+| Still | What it shows | Result | Notes |
+|---|---|---|---|
+| 0.0 s01 | Bear flat on its belly, head up and level, 'focus' eyes on the hole. Face and hole in the lower 2/3; the top ~30% is a free dawn gradient | PASS | Upper fangs hang below the lip (in the mesh, see below) |
+| 0.5 s01 | Same; ear twitch window | PASS | |
+| 1.0 s01 | Small breath puff by the mouth; the falling snowflake above | PASS | The flake reads as a white dot |
+| 1.4 s01 | Flake on the nose, push-in 35 to 40 mm | PASS | |
+| 2.0 s02 | Camera ~1.2 m high from the side-front of the real snout: bear >= 30% of frame height, the hole, dawn | PASS | Pile on the back is small |
+| 3.0 s02 | Same, sky visibly darker (stepped sun drop) | PASS | Pile growth hard to see at this size |
+| 5.3 s04b | SNAP lunge, snow burst off the back | PASS | |
+| 8.5 s06 | Top view: holes, dashed path, seal icon | PASS | |
+| 13.2 s07 | Bear eats, seal, fox creeping | PASS | Fox and seal faces small |
+| 15.9 s08 | Skid, panting | PASS | |
+| 20.0 s10a | Hollow hair tube on a #7FE3F0 to #2E7CF6 sky | PASS | |
+| 21.2 s10b | Fur / black skin / fat #FFC93C / muscle #E8504A | PASS | |
+| 25.0 s12 | Night (#134A6B to #0B1240 + stars), curled bear, green/cyan/magenta aurora | PASS | |
+| 29.8 s14a | Bear up, eyes, black nose, sniff lines into the nose | PASS (note) | Lower teeth and upper fangs still show: they are modelled into the mesh |
+| 30.2 s14a | Same, ears forward | PASS (note) | as above |
+| 33.4 s15 | Noodles at the tent door, night | PASS | |
+| 37.6 s17b | Cooks far from the tent | PASS | |
+| 41.0 s18 | Aurora selfie | PASS | |
+| 43.5 s19 | Bare hand, frost | PASS | |
+| 46.0 s20a | Parka vs bear layer cylinders on a saturated sky | PASS | |
+| 52.6 s22 | Snow house, trench | PASS | |
+| 55.5 s23 | Cut-away, blue arrows (cold #2E7CF6, warm #FF8A2A) | PASS | |
+| 59.0 s24a | Crawls out, stretch, dawn 2 violet to peach | PASS | |
+| 62.0 s26 | Close 3/4-front of Arjun running at the camera, panic face | PASS | |
+| 63.0 s26 | Chase wide: the bear behind; tent edge in the foreground | PASS | Tent is a large foreground shape |
+| 65.8 s27 | Group arms up, bear's back in front | PASS | |
+| 68.4 s28 | Flare streak between them and the bear | PASS | |
+| 70.6 s28 | Burst, bear leaving | PASS | |
+| 74.0 s29 | Bear back at a hole, morning | FAIL (color_check 19%) | A cream bear filling the frame on cream snow is honest morning colour. Fix proposal: lower camera to get more #FFC34D sky in frame |
+| 78.5 s30 | Binoculars, notebook, flare gun | PASS | |
+| 85.0 s32 | 5 rule cards around Arjun | PASS | |
+| 86.8 s33 | Arjun points at you | PASS | |
+| 88.5 s33 | Bear stands, eyes open and curious, mouth closed | PASS | |
+
+**32 PASS, 1 FAIL (s29: colour only).**
+
+## color_check.py (all stills)
+```
+frame                        colour%  grey%  dark%  meanSat  result
+0000_s01.png                   60.0    0.2    0.2    0.40   PASS
+0015_s01.png                   60.8    0.2    0.2    0.41   PASS
+0030_s01.png                   61.0    0.3    0.3    0.42   PASS
+0042_s01.png                   61.2    0.3    0.3    0.42   PASS
+0060_s02.png                   66.2    0.4    0.0    0.42   PASS
+0090_s02.png                   90.4    0.1    0.0    0.55   PASS
+0159_s04b.png                  78.3    0.1    0.1    0.49   PASS
+0255_s06.png                   99.7    0.0    0.0    0.54   PASS
+0396_s07.png                   96.5    0.2    0.0    0.54   PASS
+0477_s08.png                   89.7    0.4    0.0    0.52   PASS
+0600_s10a.png                  88.0    0.4    0.0    0.49   PASS
+0636_s10b.png                  81.6    6.2    1.3    0.45   PASS
+0750_s12.png                   81.5    0.2    0.0    0.55   PASS
+0894_s14a.png                  73.5    0.6    0.5    0.51   PASS
+0906_s14a.png                  71.6    0.6    0.6    0.51   PASS
+1002_s15.png                   91.4    1.3    0.0    0.60   PASS
+1128_s17b.png                  96.2    0.4    0.0    0.55   PASS
+1230_s18.png                   82.2    0.4    0.1    0.62   PASS
+1305_s19.png                   89.3    2.3    0.0    0.60   PASS
+1380_s20a.png                  92.5    3.6    1.2    0.58   PASS
+1578_s22.png                   99.3    0.1    0.0    0.50   PASS
+1665_s23.png                   97.0    0.2    0.0    0.56   PASS
+1770_s24a.png                  45.6    1.8    0.0    0.26   PASS
+1860_s26.png                   44.8    1.6    0.0    0.27   PASS
+1890_s26.png                   82.2    0.8    0.0    0.51   PASS
+1974_s27.png                   49.7    1.7    0.0    0.24   PASS
+2052_s28.png                   34.3    0.7    0.0    0.21   PASS
+2118_s28.png                   33.3    0.7    0.0    0.21   PASS
+2220_s29.png                   19.2    0.3    0.0    0.20   FAIL dull
+2355_s30.png                   35.2    0.6    0.0    0.26   PASS
+2550_s32.png                   33.4    3.1    0.0    0.27   PASS
+2604_s33.png                   56.9    2.3    0.0    0.39   PASS
+2655_s33.png                   55.3    0.6    0.1    0.42   PASS
+
+32/33 PASS
+```
+
+## Known limits (reported, not changed)
+- **Fangs:** the bear's upper canines are part of its single flat-coloured mesh. With the jaw shut they still show a little (s01, s14a). Hiding them needs a vertex mask on that mesh.
+- **Fox inner ear (orange-pink), seal spots, bear warm rim at dawn:** not done this round (C4 partly).
+- **Snow sparkle glints (C2):** not added.
