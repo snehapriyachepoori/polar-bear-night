@@ -95,9 +95,9 @@ for k, (lab, src) in enumerate(PROPS):
     im = shoot(os.path.join(TMP, 'p.png'), ctr + d * size * 1.7, ctr, 50, (300, 300))
     ImageDraw.Draw(im).text((6, 6), lab, fill=(0, 0, 0)); tiles.append(im)
     for n in cp.values(): n.hide_render = True
-AN.apply('s32', 85.0); hide_far(); bpy.context.view_layer.update()   # the 5 rule icons, shot in place (popped, facing the camera)
+AN.apply('s32', 85.0); hide_far(); bpy.context.view_layer.update(); cam32 = sc.camera.matrix_world.translation.copy()   # the 5 rule icons, shot in place (popped, facing the camera)
 for i, c in enumerate(sorted(O['rules'].children, key=lambda o: o.name)):
-    ctr = c.matrix_world.translation.copy(); n = -c.matrix_world.col[1].xyz.normalized()
+    ctr = c.matrix_world.translation.copy(); n = (cam32 - ctr).normalized()   # the cards face the s32 camera
     im = shoot(os.path.join(TMP, 'i.png'), ctr + n * 1.1 + Vector((0, 0, 0.1)), ctr, 50, (300, 300))
     ImageDraw.Draw(im).text((6, 6), f'rule icon {i + 1}', fill=(0, 0, 0)); tiles.append(im)
 cols = 5; sheet = Image.new('RGB', (300 * cols, 300 * math.ceil(len(tiles) / cols)), (255, 255, 255))

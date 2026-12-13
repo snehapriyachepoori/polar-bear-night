@@ -706,7 +706,7 @@ def _muzzle(F, body, mw, nose_scale=None):
         # cartoon muzzle (L2): a body-coloured cover over the lower snout hides every modelled tooth and jowl fold;
         # one soft curved ink line on it is the closed mouth; the open mouth is a dark-red shape on its front.
         hw = max(abs(p.y - c.y) for p in pts[0] + pts[1]) * 1.08
-        cc = Vector((tip.x - 0.78 * r, c.y, mz - 0.02 * r)); Rx, Ry, Rz = 0.95 * r, hw, 0.42 * r
+        cc = Vector((tip.x - 1.0 * r, c.y, mz + 0.02 * r)); Rx, Ry, Rz = 0.85 * r, hw * 0.97, 0.36 * r   # front just under the nose
         bm_ = body.active_material or T.toon('animal_muzzle', (0.957, 0.933, 0.863))
         cov = sphere(F['name'] + '_muzzle', 1.0, Mi @ cc, bm_, fr, (Rx, Ry, Rz), 24); cov.rotation_euler = Mi.to_euler()
         T.noink(cov); P['muzzle'] = cov
@@ -715,7 +715,7 @@ def _muzzle(F, body, mw, nose_scale=None):
         arc = []
         for k in range(15):
             th = math.radians(-62 + 124 * k / 14); e_ = abs(math.sin(th))
-            arc.append(cc + Vector((Rx * math.cos(th) * 1.03, Ry * math.sin(th) * 1.03, -0.12 * r + 0.1 * r * e_ * e_)))
+            arc.append(cc + Vector((Rx * math.cos(th) * 1.01, Ry * math.sin(th) * 1.01, -0.08 * r + 0.08 * r * e_ * e_)))
         cu = bpy.data.curves.new(F['name'] + '_lip', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.03 * r; cu.bevel_resolution = 2
         sp = cu.splines.new('NURBS'); sp.points.add(len(arc) - 1); sp.use_endpoint_u = True; sp.order_u = 3
         for i, p in enumerate(arc): q = Mi @ p; sp.points[i].co = (q.x, q.y, q.z, 1)
