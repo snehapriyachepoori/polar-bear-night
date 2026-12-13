@@ -254,7 +254,7 @@ def bone_world(root, names):
     return arm.matrix_world @ pb.head
 
 
-def aim_head(root, names, F, target, k=1.0):
+def aim_head(root, names, F, target, k=1.0, fwd_local=None, fwd_bone=None):
     """Turn a head bone (world space, about its own joint) so the face frame F looks at `target` and stands upright
     (face up = world up). k blends 0..1. For a lying / curled animal this lifts and turns the head toward the camera."""
     if k <= 0: return
@@ -262,6 +262,10 @@ def aim_head(root, names, F, target, k=1.0):
     if not pb: return
     bpy.context.view_layer.update()
     fm = F['root'].matrix_world; fw = fm.col[0].xyz.normalized(); up = fm.col[2].xyz.normalized()
+    if fwd_local is not None:                            # aim the real snout (bone-local vector), not the face frame
+        fb = find_bone(root, fwd_bone)[1] if fwd_bone else pb       # the bone the vector is measured in (the head)
+        fw = ((arm.matrix_world @ fb.matrix).to_3x3() @ Vector(fwd_local)).normalized()
+        up = (up - fw * up.dot(fw)).normalized()
     d = (Vector(target) - fm.translation).normalized(); z = Vector((0, 0, 1))
     z = (z - d * z.dot(d)).normalized(); y = z.cross(d)
     Tm = Matrix((d, y, z)).transposed(); Cm = Matrix((fw, up.cross(fw), up)).transposed()
@@ -477,12 +481,15 @@ def parka_shell(root, body, arm, vp, gname, parka, puff=0.07):
     for p_ in sm.polygons: p_.use_smooth = True
     T.ink(sh, 0.006); T.noink(sh)                     # hull outline only: Freestyle on the shell cost GBs per frame
     if not (hip and knee and pel): return sh
-    hem = hip.z - 0.5 * (hip.z - knee.z); top = pel.z + 0.16        # tucked up under the jacket's waist
+    hem = hip.z - 0.42 * (hip.z - knee.z); top = pel.z + 0.22       # tucked up under the jacket's waist
     band = [body.matrix_world @ v.co for v, k in zip(body.data.vertices, vp) if k in ('parka', 'trousers')]
     band = [p for p in band if hem <= p.z <= top]
-    hw = max((abs(p.y - pel.y) for p in band), default=0.17) + puff * 1.1
-    hd = max((abs(p.x - pel.x) for p in band), default=0.12) + puff * 1.1
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=28, radius1=hw * 1.1, radius2=hw * 0.97, depth=top - hem)
+    band = [p for p in band if abs(p.y - pel.y) < 0.22]           # hips/thighs only: the hanging hands made it a barrel
+    def q90(vals, dflt):
+        vals = sorted(vals); return vals[int(0.9 * (len(vals) - 1))] if vals else dflt
+    hw = q90([abs(p.y - pel.y) for p in band], 0.15) + puff * 0.8
+    hd = q90([abs(p.x - pel.x) for p in band], 0.11) + puff * 0.8
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=40, radius1=hw * 1.04, radius2=hw * 0.9, depth=top - hem)
     sk = mesh(root.name + '_hem', bm, pm, None, (pel.x, pel.y, (top + hem) / 2)); sk.scale = (hd / hw, 1, 1)
     for f in sk.data.polygons: f.use_smooth = True
     bpy.context.view_layer.update(); mw = sk.matrix_world.copy()

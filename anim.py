@@ -13,6 +13,7 @@ Natural movement rules (production plan, Part C):
   - nothing is ever frozen: breathing, ear flicks, weight shifts; the head turns before the body moves.
 """
 import math
+from mathutils import Vector
 from timing import SHOTS, REWINDS, E, END, FPS
 from scene import (HOLE1, HOLES, SEAL_HUNT, CHARGE_FROM, CHARGE_TO, SLEEP, CAMP, KITCHEN, FOOD, SH, SH_R,
                    TRENCH_OUT, BEAR_STOP, HOLE2, WATCH, SKY_HOLE, SKY_HAIR, SKY_SKIN, SKY_LAYERS, rig_map)
@@ -379,7 +380,7 @@ def _acting(name, t, ts):
         if t < 35.6: face = [(32.0, 'happy'), (33.5, 'joy_closed')]
         pose = [(32.0, 'rub'), (32.5, 'pour'), (33.0, 'stir'), (33.5, 'rest'),
                 (35.6, 'rest'), (36.35, 'carry'), (37.2, 'stir'), (38.0, 'carry'), (38.5, 'rest'), (38.9, 'thumbs'),
-                (40.0, 'rest'), (40.45, 'mouth'), (40.9, 'phone'), (42.2, 'hand_look'), (45.0, 'hand_look'), (46.9, 'rest'), (47.4, 'thumbs'),
+                (40.0, 'rest'), (40.45, 'mouth'), (40.7, 'phone'), (42.2, 'hand_look'), (45.0, 'hand_look'), (46.9, 'rest'), (47.4, 'thumbs'),
                 (48.0, 'shiver'), (50.0, 'rest'), (54.5, 'rest'),
                 (58.6, 'stretch'), (59.15, 'rest'), (63.8, 'rest')]
         if 61.5 <= t < 63.8: pose = [(61.5, 'rest')]
@@ -442,10 +443,10 @@ def cam_spec(shot, t, P):
     bx, by = P['bear'][0], P['bear'][1]; bh = P['bear_head']; bhd = P['bear_h']
     ar = P['arjun']; ah = P['arjun_head']
     if shot == 's01':                                    # low, beside and a little in front of its face: eye + hole read
-        hr = math.radians(bhd); fx, fy = math.cos(hr), math.sin(hr); sx, sy = -fy, fx
+        sn = P['bear_snout']; n = math.hypot(sn[0], sn[1]) or 1.0; fx, fy = sn[0] / n, sn[1] / n; sx, sy = -fy, fx
         sg = 1.0 if (0.35 - bh[0]) * sx + (2.7 - bh[1]) * sy >= 0 else -1.0
-        d = A.lerp(2.5, 2.1, u)
-        return (bh[0] + fx * 1.1 + sx * sg * d, bh[1] + fy * 1.1 + sy * sg * d, 0.45), (bh[0] + fx * 0.3, bh[1] + fy * 0.3, bh[2] - 0.1), 35
+        d = A.lerp(2.0, 1.8, u)                         # eye level, front-side of the snout: eye, nose, the hole
+        return (bh[0] + fx * d * 1.2 + sx * sg * d * 0.8, bh[1] + fy * d * 1.2 + sy * sg * d * 0.8, 0.45), (bh[0] + fx * 0.3, bh[1] + fy * 0.3, bh[2] - 0.05), 45
     if shot == 's02': return (-14.0, 11.0, 2.0), (-1.0, 0.0, 0.4), 28
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
@@ -487,8 +488,10 @@ def cam_spec(shot, t, P):
         return (60.0, -122.0, 40.0), (A.lerp(57.0, 63.0, u), -40.0, 0.0), 20
     if shot == 's14a':
         # straight in front of the FACE (not the body heading): from the side the eyes stood out of the head outline
-        fc, fw = P['bear_face'], P['bear_face_fw']; n = math.hypot(fw[0], fw[1]) or 1.0; d = A.lerp(2.3, 1.9, u)
-        return (fc[0] + fw[0] / n * d, fc[1] + fw[1] / n * d, fc[2] + 0.12), (fc[0], fc[1], fc[2] - 0.02), 50
+        fc, fw = P['bear_face'], P['bear_snout']; n = math.hypot(fw[0], fw[1]) or 1.0; d = A.lerp(2.9, 2.6, u)
+        ca, sa = math.cos(math.radians(-32)), math.sin(math.radians(-32)); fx, fy = fw[0] / n, fw[1] / n
+        fx, fy = fx * ca - fy * sa, fx * sa + fy * ca     # front 3/4: the near side eye + the snout + the wrinkle read
+        return (fc[0] + fx * d, fc[1] + fy * d, fc[2] + 0.2), (fc[0] + fw[0] / n * 0.2, fc[1] + fw[1] / n * 0.2, fc[2]), 50   # a bit above: brow, ears, snout bridge
     if shot == 's14b':
         hr = math.radians(bhd)
         return (bx - math.cos(hr) * 1.0 + math.sin(hr) * 4.4, by - math.sin(hr) * 1.0 - math.cos(hr) * 4.4, 1.1), (bx, by, 0.6), 28
@@ -511,7 +514,7 @@ def cam_spec(shot, t, P):
         return (f[0] + 0.35, f[1] + 0.25, 1.45), ((hd[0] + ah[0]) / 2, (hd[1] + ah[1]) / 2, (hd[2] + ah[2]) / 2), 35
     if shot == 's20a':
         ang = math.radians(180 + 6 * math.sin((t - a) * 0.9))
-        return (SKY_LAYERS[0] + math.cos(ang) * 7.2, SKY_LAYERS[1] + math.sin(ang) * 7.2, 1.6), (SKY_LAYERS[0], SKY_LAYERS[1], 0.25), 18   # both whole, room for labels
+        return (SKY_LAYERS[0] + math.cos(ang) * 6.4, SKY_LAYERS[1] + math.sin(ang) * 6.4, 1.3), (SKY_LAYERS[0], SKY_LAYERS[1], 0.1), 22   # both whole, room for labels
     if shot == 's20b': return (ar[0] + 2.0, ar[1] - 1.7, 1.55), (ah[0], ah[1], ah[2] - 0.15), 35
     if shot == 's21':
         j = 0.02 * math.sin(t * 23) + 0.015 * math.sin(t * 37)
@@ -530,8 +533,8 @@ def cam_spec(shot, t, P):
         # low, behind and beside the galloping bear: the bear big in front, Arjun running away ahead of it (both in frame)
         # long lens AHEAD of the runner looking back: Arjun big, running at us; the galloping bear behind, beside him
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        c = (ar[0] + ux * 7.0 - uy * 0.6, ar[1] + uy * 7.0 + ux * 0.6, 1.15)
-        return c, (ar[0] - ux * 6.0 - uy * 0.25, ar[1] - uy * 6.0 + ux * 0.25, 0.95), 85
+        c = (ar[0] + ux * 4.2 - uy * 0.45, ar[1] + uy * 4.2 + ux * 0.45, 1.3)
+        return c, (ar[0] - ux * 5.0 - uy * 0.2, ar[1] - uy * 5.0 + ux * 0.2, 0.9), 50
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -556,8 +559,9 @@ def cam_spec(shot, t, P):
         k = _u(t, 87.2, 88.2)
         lx, ly = -CAM_DIR[1], CAM_DIR[0]                    # a little to his side: the far bear shows beside him, not behind him
         a0 = (ah[0] - lx * 0.18, ah[1] - ly * 0.18, ah[2] - 0.2)   # framed toward his pointing hand (screen left)
-        tgt = _lerp3(a0, (bh[0], bh[1], bh[2]), k * 0.06)
-        return (ar[0] + CAM_DIR[0] * 2.1 + lx * 0.32, ar[1] + CAM_DIR[1] * 2.1 + ly * 0.32, 1.45), tgt, 38
+        kk = A.smooth(k)                                    # 'rack to the bear behind': push past his shoulder onto
+        tgt = _lerp3(a0, (bh[0], bh[1], bh[2] + 0.35), kk)   # the far bear (35 m) so its lifted face reads on a phone
+        return (ar[0] + CAM_DIR[0] * 2.7 + lx * 0.42, ar[1] + CAM_DIR[1] * 2.7 + ly * 0.42, 1.45), tgt, A.lerp(50, 190, kk)
     return (0, -10, 2), (0, 0, 0), 35
 
 
@@ -584,6 +588,16 @@ def actor_positions(t):
 _BUILT = {}
 
 
+SNOUT_LOCAL = (29.106, 5.145, 0.0)                     # head bone -> snout tip, bone-local (measured from the mesh)
+
+
+def bear_snout():
+    """world unit vector along the bear's real snout (the face frame is turned ~50 deg off it inside the head bone)"""
+    import toon as T
+    arm, pb = A.find_bone(T.O['bear'], _bones('bear', 'head'))
+    return tuple(((arm.matrix_world @ pb.matrix).to_3x3() @ Vector(SNOUT_LOCAL)).normalized())
+
+
 def _bones(key, part):
     return tuple(R[key]['bones'][part])
 
@@ -605,7 +619,7 @@ def _keys_rot(root, bones, t, keys, axis_pitch=(1, 0, 0), axis_yaw=(0, 0, 1)):
 
 
 # animal acting: big cartoon eyes + brows over their own jaw/ear clips (film time, rewinds replay the same faces)
-BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.15, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
+BEAR_FACE = [(0.0, 'neutral'), (4.4, 'focus'), (4.8, 'focus'), (5.15, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
              (14.3, 'brave'), (15.9, 'uhoh'), (16.6, 'cold'), (17.8, 'panic'), (19.4, 'neutral'), (22.6, 'sleepy'),
              (24.0, 'sleepy'), (29.5, 'wonder'), (31.0, 'focus'), (58.0, 'focus'), (61.7, 'brave'), (68.4, 'scared'),
              (69.6, 'uhoh'), (72.0, 'neutral'), (74.0, 'cheeky'), (75.2, 'focus'), (80.0, 'happy')]
@@ -644,12 +658,14 @@ def apply(shot, t):
     # world-space head aim on top of the clip: s14a wakes up (head lifts upright, turns to us), s33 looks at the camera
     if 29.55 <= t < 31.0:
         hr = math.radians(bs['h']); fp = O['F_bear']['root'].matrix_world.translation
-        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (fp.x + math.cos(hr) * 3, fp.y + math.sin(hr) * 3, fp.z + 0.25),
-                   A.smooth((t - 29.55) / 0.2) * (1 - A.smooth((t - 30.6) / 0.4)))
+        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (fp.x + math.cos(hr) * 3, fp.y + math.sin(hr) * 3, fp.z + 0.1),
+                   A.smooth((t - 29.55) / 0.2) * (1 - A.smooth((t - 30.6) / 0.4)), SNOUT_LOCAL)
     if t >= 86.8:
-        ha = human_state('arjun', t)
-        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (ha['x'] + CAM_DIR[0] * 2.1, ha['y'] + CAM_DIR[1] * 2.1, 1.45),
-                   A.smooth((t - 86.8) / 0.6) * 0.85)
+        ha = human_state('arjun', t); kn = A.smooth((t - 86.8) / 0.6)
+        nb = A.bone_world(bear, _bones('bear', 'head')); cx, cy = ha['x'] + CAM_DIR[0] * 2.7 - nb[0], ha['y'] + CAM_DIR[1] * 2.7 - nb[1]
+        cn = math.hypot(cx, cy) or 1.0
+        A.aim_head(bear, _bones('bear', 'head'), O['F_bear'], (nb[0] + cx / cn, nb[1] + cy / cn, nb[2] + 0.03), kn, SNOUT_LOCAL)
+        # (snout level toward the camera; aiming it higher, or turning the neck, tipped the face down into the ice)
     O['F_bear']['wrinkle'] = A.keys_value(t, [(29.55, 0.0), (29.75, 1.0), (30.4, 1.0), (30.6, 0.0)]) if 29.55 <= t < 30.6 else 0.0
     A.face(O['F_bear'], t, BEAR_FACE, seed=7)
     A.snow_pile_level(O['pile'], t, PILE)
@@ -710,7 +726,7 @@ def apply(shot, t):
         ab.material_slots[k_].material = T.MAT.get('arjun_skin' if 40.5 <= t < 46.9 else 'arjun_mitten_r') or ab.material_slots[k_].material
     O['scarf'].hide_render = not (47.2 <= t < 48.0)      # mask over the mouth only in s20b, then down on the neck
     O['scarf_neck'].hide_render = t < 48.0
-    O['phone'].hide_render = not (40.9 <= t < 42.4)
+    O['phone'].hide_render = not (40.75 <= t < 42.4)
     O['flaregun'].hide_render = not (67.3 <= t < 72.0)
     O['notebook'].hide_render = not (72.0 <= t < 79.0)
     tk = A.smooth((t - 42.6) / 0.5) if 42.6 <= t < 46.9 else 0.0       # fingertips turn white
@@ -744,8 +760,9 @@ def apply(shot, t):
                  dir=(math.cos(hr) * 3, math.sin(hr) * 3, 0))
     # breath clouds in the cold (bear asleep / waiting, people at night)
     bh = A.bone_world(bear, _bones('bear', 'head'))
-    A.puffs(O['breath_bear'], t, (bh[0] + math.cos(hr) * 0.45, bh[1] + math.sin(hr) * 0.45, bh[2] - 0.1),
-            shot in ('s01', 's04a', 's12', 's14a', 's25', 's29'), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0))
+    sn = bear_snout()                                   # out of the real nose tip (not ahead of the body heading)
+    A.puffs(O['breath_bear'], t, (bh[0] + sn[0] * 0.62, bh[1] + sn[1] * 0.62, max(0.06, bh[2] + sn[2] * 0.62)),
+            shot in ('s04a', 's12', 's25', 's29'), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0))
     ah = A.bone_world(H['arjun'], _bones('human', 'head'))
     A.puffs(O['breath_h'], t, (ah[0] + math.cos(math.radians(hs_a['h'])) * 0.2, ah[1] + math.sin(math.radians(hs_a['h'])) * 0.2, ah[2] - 0.1),
             shot in ('s18', 's20b', 's24b', 's25', 's27'), rise=0.12, spread=0.08, life=1.6)
@@ -826,5 +843,6 @@ def apply(shot, t):
              hand=tuple(A.bone_world(H['arjun'], _bones('human', 'hand_r'))))
     fm = O['F_bear']['root'].matrix_world                # the bear's FACE frame (the head turns away from the body heading)
     P['bear_face'] = tuple(fm.translation); P['bear_face_fw'] = tuple(fm.col[0][:3])
+    P['bear_snout'] = bear_snout()
     loc, tgt, lens = cam_spec(shot, t, P)
     T.look(cam, loc, tgt, lens)
