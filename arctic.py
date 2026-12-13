@@ -334,7 +334,7 @@ def look_at_bone(root, t, keys, bone=('head',)):
 def _fm(name, col): return T.toon(name, col, shade=0.85)
 
 
-def flatten(root, col, keep=()):
+def flatten(root, col, keep=(), shade=0.72, tint=(0.92, 0.88, 1.0)):
     """OUR LOOK on a ready-made model: every material (photo textures too) becomes one flat toon colour.
     col = sRGB, or {material-name-substring: sRGB, '*': default}. keep = material substrings left alone."""
     cols = col if isinstance(col, dict) else {'*': col}
@@ -344,7 +344,62 @@ def flatten(root, col, keep=()):
             n = (sl.material.name if sl.material else '').lower()
             if any(k.lower() in n for k in keep): continue
             c = next((v for k, v in cols.items() if k != '*' and k.lower() in n), cols.get('*'))
-            if c is not None: sl.material = T.toon(f'{root.name}_flat_{tuple(round(x, 3) for x in c)}', c)
+            if c is not None: sl.material = T.toon(f'{root.name}_flat_{tuple(round(x, 3) for x in c)}', c, shade=shade, shade_tint=tint)
+
+
+SKIN_BONES = ('head', 'neck')
+HAND_BONES = ('hand_', 'thumb', 'index', 'middle', 'ring', 'pinky')
+LEG_BONES = ('thigh', 'calf')
+FOOT_BONES = ('foot', 'ball')
+
+
+def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), trousers=(0.2, 0.24, 0.34),
+                boots=(0.35, 0.22, 0.14), fur=(0.97, 0.95, 0.9), puff=0.028):
+    """The Quaternius mannequin has one body material, so painting it gave 'naked muscle men'.
+    Here every face of the body gets a part by its strongest bone: head/neck = skin, hands = mittens, thighs/calves =
+    snow trousers, feet = boots, the rest = PARKA; parka (and a bit of trousers) is pushed out along the normals so
+    it reads as a puffy jacket, and a hood with a fur ring frames the cartoon face. Returns the head centre/radius."""
+    body = max((o for o in root.children_recursive if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
+    arm = next(o for o in root.children_recursive if o.type == 'ARMATURE')
+    me = body.data; gname = {g.index: g.name.lower() for g in body.vertex_groups}
+    def part(v):
+        if not v.groups: return 'parka'
+        g = max(v.groups, key=lambda x: x.weight); n = gname.get(g.group, '')
+        if n.startswith(SKIN_BONES): return 'skin'
+        if n.startswith(HAND_BONES): return 'mitten'
+        if n.startswith(LEG_BONES): return 'trousers'
+        if n.startswith(FOOT_BONES): return 'boots'
+        return 'parka'
+    vp = [part(v) for v in me.vertices]
+    cols = dict(parka=parka, skin=skin, mitten=mitten, trousers=trousers, boots=boots)
+    order = list(cols); me.materials.clear()
+    for k in order: me.materials.append(T.toon(f'{root.name}_{k}', cols[k]))
+    for poly in me.polygons:
+        ps = [vp[i] for i in poly.vertices]; poly.material_index = order.index(max(set(ps), key=ps.count))
+    vg = body.vertex_groups.new(name='puffy')
+    for i, k in enumerate(vp):
+        w = 1.0 if k == 'parka' else 0.45 if k == 'trousers' else 0.0
+        if w: vg.add([i], w, 'REPLACE')
+    d = body.modifiers.new('puffy', 'DISPLACE'); d.strength = puff; d.mid_level = 0.0; d.vertex_group = 'puffy'
+    # head centre + radius from the skin vertices in rest pose
+    arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    hv = [body.matrix_world @ v.co for v, k in zip(me.vertices, vp) if k == 'skin' and gname.get(max(v.groups, key=lambda x: x.weight).group, '').startswith('head')]
+    c = sum(hv, Vector()) / max(1, len(hv)); r = max(0.06, max((Vector((p.x - c.x, p.y - c.y, 0)).length for p in hv), default=0.1))
+    fw = Vector((1, 0, 0)); side = Vector((0, 1, 0)); up = Vector((0, 0, 1))
+    hb = next((b for b in arm.data.bones if b.name.lower().startswith('head')), None)
+    pm = _fm(root.name + '_hood', tuple(x * 0.9 for x in parka)); fm = _fm(root.name + '_fur', fur)
+    hood = sphere(root.name + '_hoodshell', r * 1.22, tuple(c - fw * r * 0.55 + up * r * 0.05), pm, None, (1.0, 1.05, 1.08), 24)
+    trim = bpy.data.objects.new(root.name + '_furring', None)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 1.02, minor_radius=r * 0.24, major_segments=32, minor_segments=10,
+                                     location=tuple(c + fw * r * 0.55 + up * r * 0.05), rotation=(0, math.pi / 2, 0))
+    trim = bpy.context.active_object; trim.name = root.name + '_furring'; trim.data.materials.append(fm)
+    for o in (hood, trim):
+        mw = o.matrix_world.copy(); o.parent = arm
+        if hb: o.parent_type = 'BONE'; o.parent_bone = hb.name
+        bpy.context.view_layer.update(); o.matrix_world = mw
+        T.ink(o, 0.004)
+    arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
+    return c, r
 
 
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
@@ -473,7 +528,7 @@ def face(F, t, keys, seed=0, talk=None):
         b.delta_rotation_euler = (math.radians(tilt) * b['s'], 0, 0)
         P['blush' + tag].hide_render = e['blush'] < 0.15
         P['blush' + tag].delta_scale = (max(e['blush'], 1e-3),) * 3
-    P['pale'].hide_render = e['pale'] < 0.15
+    P['pale'].hide_render = True                     # the see-through 'pale' sphere read as a glass bubble: never shown
     P['sweat'].hide_render = e['sweat'] < 0.4
     P['sweat'].delta_location = (0, 0, -r * 0.3 * ((t * 0.8) % 1.0))
     m = e['mouth']
@@ -574,12 +629,13 @@ def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.35, 1.0, 0
     for i in range(n):
         bm = bmesh.new(); seg = 60
         top = []; bot = []
+        seg = 120
         for j in range(seg + 1):
             x = -width / 2 + width * j / seg
             bot.append(bm.verts.new((x, i * 14, 0))); top.append(bm.verts.new((x, i * 14, 18 + 6 * i)))
         for j in range(seg): bm.faces.new((bot[j], bot[j + 1], top[j + 1], top[j]))
-        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', col if i != 1 else col2, 1.6, 0.55), g, smooth_shade=True)
-        T.noink(o); o.visible_shadow = False; o['seed'] = i * 1.7
+        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', col if i != 1 else col2, 1.6, 0.42), g, smooth_shade=True)
+        T.noink(o); o.visible_shadow = False; o['seed'] = i * 1.7; o['row'] = i * 14.0
     return g
 
 
@@ -590,7 +646,7 @@ def aurora_wave(g, t, on=True):
         me = o.data; s = o['seed']
         for v in me.vertices:
             x0 = v.co.x
-            v.co.y = (v.co.y // 14) * 14 + 4.0 * math.sin(x0 * 0.05 + t * 0.45 + s) + 2.0 * math.sin(x0 * 0.13 - t * 0.7)
+            v.co.y = o.get('row', 0.0) + 4.0 * math.sin(x0 * 0.05 + t * 0.45 + s) + 2.0 * math.sin(x0 * 0.13 - t * 0.7)
 
 
 # ================================================================== effects

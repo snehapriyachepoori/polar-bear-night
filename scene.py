@@ -61,7 +61,9 @@ def build():
         root = N.load_animal(os.path.join(HERE, a['file']), name, height=a['height'], loc=(loc[0], loc[1], 0),
                              face_deg=a.get('face_deg', 0), recolor=a.get('recolor') and {'*': tuple(a['recolor'])})
         root['face_deg'] = a.get('face_deg', 0)
-        A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']))      # our 2-tone toon look, no photo fur
+        white = key in ('bear', 'fox')                  # white fur must stay white in the shade (cool blue shade, not grey-brown)
+        A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
+                  shade=0.88 if white else 0.72, tint=(0.84, 0.92, 1.1) if white else (0.92, 0.88, 1.0))
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
@@ -77,13 +79,9 @@ def build():
         root = N.load_animal(os.path.join(HERE, h['file']), nm, height=h['height'], loc=(CAMP[0], CAMP[1] + 3, 0),
                              face_deg=h.get('face_deg', 0), recolor=None)
         humans[nm] = root; root['face_deg'] = h.get('face_deg', 0)
-        A.flatten(root, PARKA[nm])                       # parka colour; the cartoon face + skin come from face_rig
+        A.dress_human(root, PARKA[nm], skin=tuple(h.get('skin', (0.96, 0.78, 0.62))))   # parka, hood + fur ring, mittens, trousers, boots
         O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0),
                                   skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm))
-        hat = A.sphere(nm + '_beanie', 0.13, (0, 0, 0), T.toon(nm + '_beanie_m', (0.98, 0.82, 0.2) if nm == 'arjun' else (0.95, 0.95, 0.95)), seg=16, scale=(1, 1, 0.75))
-        _attach(A, hat, root, h['bones']['head'], (0, 0.12, 0))
-        bag = A.box(nm + '_pack', (0.22, 0.32, 0.4), (0, 0, 0), T.toon(nm + '_pack_m', (0.98, 0.78, 0.18)))
-        _attach(A, bag, root, h['bones']['spine'], (0, 0.05, -0.17))
     O['humans'] = humans
     F = O['F_arjun']; r = F['r']                       # scarf / face mask pulled up in Scene 6 (in face coordinates)
     O['scarf'] = A.sphere('scarf', r * 0.75, (r * 0.55, 0, -r * 0.55), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'], (0.75, 1.15, 0.55), 16)

@@ -49,6 +49,12 @@ FOCUS = {
     's31': ['bear', (SH[0], SH[1], 0)], 's32': ['arjun_head'], 's33': ['arjun_head', 'bear@87.6'],
 }
 NOT_SEEN_OK = {('s30', 'sam_head')}
+# the subject must also be BIG enough to read on a phone: its height as a share of the frame height
+SIZE = {'bear': 1.3, 'arjun': 1.7, 'meera': 1.7, 'sam': 1.7, 'fox': 0.5, 'seal': 1.2}   # seal: body length (it lies or swims flat)
+MIN_SHARE = 0.13
+SIZE_MIN = {'seal': 0.09}
+WIDE_OK = {'s02', 's06', 's13', 's17d', 's31', ('s28', 'bear'), ('s27', 'meera'), ('s27', 'sam'), ('s22', 'meera'), ('s22', 'sam'),
+           ('s15', 'bear'), ('s33', 'bear'), ('s07', 'fox'), ('s25', 'bear'), ('s28', 'arjun'), ('s26', 'bear')}
 
 
 def in_frame(cam, tgt, lens, p, margin=0.96):
@@ -123,6 +129,11 @@ def main():
             key = (shot, name if isinstance(name, str) else str(name))
             worst[key] = max(worst.get(key, 0), k)
             if not ok and key not in NOT_SEEN_OK: errs.append(f'FOCUS out of frame: {key[1]} in {shot} at t={t:.2f} (k={k:.2f})')
+            if isinstance(name, str) and name in SIZE and shot not in WIDE_OK and (shot, name) not in WIDE_OK and ok:
+                d = [p[i] - loc[i] for i in range(3)]; f = [tgt[i] - loc[i] for i in range(3)]; fl = math.sqrt(sum(x * x for x in f))
+                z = sum(d[i] * f[i] for i in range(3)) / fl
+                share = SIZE[name] / max(z, 0.05) / (2 * 18 / lens)
+                if share < SIZE_MIN.get(name, MIN_SHARE): errs.append(f'too small: {name} in {shot} at t={t:.2f} ({share * 100:.0f}% of frame height)')
             if isinstance(name, str) and math.dist(loc, p) < 0.35: errs.append(f'camera inside {name} in {shot} at t={t:.2f}')
     # clip playback rates (u advance per second)
     for (k, clip), seq in clip_rate.items():

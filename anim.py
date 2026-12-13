@@ -67,6 +67,8 @@ class Seg:
         if kind == 'path' and fit:                     # arrive exactly when the segment ends (no jump into the next one)
             L = sum(A._seglens(pts)); room = (t1 - t0) - (acc + dec) / 2 - 0.02
             if room > 0.05: s.v = L / room
+        if kind == 'path' and stride:                  # never play a clip faster than 2.4x: at top speed the feet may glide a little
+            s.stride = max(stride, s.v / 2.4)
 
     def where(s, t):
         if s.hide: return FAR[0], FAR[1], 0.0, -200.0, 0.0, 0.0
@@ -223,7 +225,7 @@ def seal_state(t):
     hide = dict(x=0, y=0, z=-200, h=0, pitch=0, items=[(SC['idle'], 0, 1, True)], vis=False)
     if 3.4 <= t < 4.6:
         k = (t - 3.4) / 1.2
-        return dict(x=A.lerp(-3.4, -0.7, k), y=0.0, z=A.lerp(-3.2, -1.3, A.smooth(k)), h=0.0, pitch=20.0,
+        return dict(x=A.lerp(-2.6, -0.7, k), y=0.0, z=A.lerp(-3.2, -1.3, A.smooth(k)), h=0.0, pitch=20.0,
                     items=[(SC['swim'], t, 1, True)], vis=True)
     if 4.6 <= t < 5.3:
         k = A.smooth((t - 4.6) / 0.7)
@@ -270,7 +272,7 @@ SELFIE = (CAMP[0] + 2.5, CAMP[1] + 2.5)
 SH_DOOR = (SH[0] - SH_R + 0.2, SH[1])
 TRENCH_IN = (SH_DOOR[0] - 0.65, SH[1])
 EMERGE = (TRENCH_OUT[0] + 1.1, TRENCH_OUT[1])                 # where you come up out of the trench
-INSIDE = {'meera': (SH[0] + 0.45, SH[1] - 0.65), 'arjun': (SH[0] + 0.45, SH[1]), 'sam': (SH[0] + 0.45, SH[1] + 0.65)}
+INSIDE = {'meera': (SH[0] - 0.75, SH[1] + 0.15), 'arjun': (SH[0], SH[1] + 0.15), 'sam': (SH[0] + 0.75, SH[1] + 0.15)}   # side by side for the cut-away camera
 LINE = {'arjun': TRENCH_OUT, 'meera': (TRENCH_OUT[0] + 0.1, TRENCH_OUT[1] + 1.0), 'sam': (TRENCH_OUT[0] + 0.1, TRENCH_OUT[1] - 1.0)}
 WATCHP = {'arjun': WATCH, 'meera': (WATCH[0] + 0.9, WATCH[1] - 0.9), 'sam': (WATCH[0] - 0.9, WATCH[1] + 1.0)}
 CAM_DIR = (0.58, 0.81)                                         # Scene 10: the bear (HOLE2) -> Arjun -> camera
@@ -420,6 +422,12 @@ def pose_at(t, keys, blend=0.22):
 def _lerp3(a, b, k): return tuple(A.lerp(a[i], b[i], k) for i in range(3))
 
 
+def _over_shoulder(p, target, back=2.2, side=0.5, z=1.8):
+    """camera behind and beside a person at p, looking past them at target"""
+    dx, dy = target[0] - p[0], target[1] - p[1]; L = math.hypot(dx, dy) or 1.0; fx, fy = dx / L, dy / L
+    return (p[0] - fx * back - fy * side, p[1] - fy * back + fx * side, z)
+
+
 def _u(t, a, b): return A.smooth((t - a) / max(1e-6, b - a))
 
 
@@ -431,18 +439,23 @@ def cam_spec(shot, t, P):
     ar = P['arjun']; ah = P['arjun_head']
     if shot == 's01': return _lerp3((0.35, 2.7, 0.45), (0.2, 1.9, 0.42), u), (bh[0] - 0.2, bh[1], bh[2] - 0.05), 35
     if shot == 's02': return (-14.0, 11.0, 2.0), (-1.0, 0.0, 0.4), 28
-    if shot == 's03': return (0.4, -12.5, A.lerp(-0.6, -0.25, u)), (-0.8, 0.0, A.lerp(-1.1, -0.5, u)), 35
+    if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
     if shot == 's04b':
         sh = 0.05 * math.sin(t * 61) * max(0.0, 1 - (t - 5.3) / 0.4) if t >= 5.3 else 0.0
-        return (2.7 + sh, 2.0, 0.95 + sh), (bh[0], bh[1], bh[2]), 35
+        hr = math.radians(bhd); fx, fy = math.cos(hr), math.sin(hr)     # in front of the face, a little to its side
+        return (bh[0] + fx * 2.3 - fy * 1.0 + sh, bh[1] + fy * 2.3 + fx * 1.0, 0.75 + sh), (bh[0], bh[1], bh[2] - 0.1), 35
     if shot == 's05':
         ang = -1.9 + 0.3 * (t - a)
         return (SKY_HOLE[0] + math.cos(ang) * 6.0, SKY_HOLE[1] + math.sin(ang) * 6.0, 1.6), SKY_HOLE, 50
-    if shot == 's06': return (0.4, 0.4 - 0.01, A.lerp(34.0, 26.0, u)), (0.4, 0.4, 0.0), 28
+    if shot == 's06':                                    # straight down, all 5 holes + the bear in the frame
+        xs = [h[0] for h in HOLES] + [bx]; ys = [h[1] for h in HOLES] + [by]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        z = max((max(xs) - min(xs)) / 2 + 2.0, ((max(ys) - min(ys)) / 2 + 2.0) * 0.5625) * 28 / 10.125
+        return (cx, cy - 0.01, A.lerp(z * 1.12, z, u)), (cx, cy, 0.0), 28
     if shot == 's07':
         ang = math.radians(-50 + 12 * u)
-        return (0.3 + 6.0 * math.cos(ang), 0.9 + 6.0 * math.sin(ang), 1.1), (0.3, 0.9, 0.4), 28
+        return (0.3 + 4.8 * math.cos(ang), 0.9 + 4.8 * math.sin(ang), 1.0), (0.35, 0.9, 0.4), 24
     if shot == 's08':
         # low tracking beside the running bear, on its right, a little ahead
         hr = math.radians(bhd)
@@ -458,7 +471,9 @@ def cam_spec(shot, t, P):
         f = ahead((bx, by), bhd, 3.6)
         return (f[0] + 0.6, f[1] + 0.4, 0.5), (bh[0], bh[1], bh[2] - 0.1), 35
     if shot == 's12':
-        return _lerp3((SLEEP[0] - 7.0, SLEEP[1] - 9.0, 12.0), (SLEEP[0] - 3.2, SLEEP[1] - 4.6, 1.8), u), (SLEEP[0], SLEEP[1], 0.5), 28
+        # low, south of the sleeping bear, looking north: the bear big in the lower third, the aurora above it
+        cy = SLEEP[1] - A.lerp(5.6, 4.4, u)
+        return (SLEEP[0] + 0.8, cy, 0.7), (SLEEP[0] + 0.3, cy + 10.0, 0.7 + 10.0 * math.tan(math.radians(9))), 24
     if shot == 's13':
         return (60.0, -122.0, 40.0), (A.lerp(57.0, 63.0, u), -40.0, 0.0), 20
     if shot == 's14a':
@@ -479,13 +494,14 @@ def cam_spec(shot, t, P):
     if shot == 's18':
         up = A.keys_value(t, [(40.0, 0.0), (40.4, 1.0), (40.9, 1.0), (41.3, 0.0)])
         tgt = _lerp3((ah[0], ah[1], ah[2] - 0.1), (ah[0] - 14.0, ah[1] + 16.0, ah[2] + 18.0), up * 0.3)
-        return (ar[0] + 2.4, ar[1] - 2.0, 1.25), tgt, 35
+        # south of Arjun looking north: Arjun in the lower half, the aurora over him; he lifts the phone, we tilt up a little
+        return (ar[0] + 0.7, ar[1] - 3.0, 1.15), (ar[0], ar[1], ah[2] - 0.15 + 1.1 * up), 28
     if shot == 's19':
-        hd = P['hand']
-        return _lerp3((hd[0] + 0.7, hd[1] - 0.55, hd[2] + 0.08), (hd[0] + 0.5, hd[1] - 0.4, hd[2] + 0.06), u), hd, 50
+        hd = P['hand']; f = ahead((ar[0], ar[1]), P['arjun_h'], A.lerp(1.7, 1.4, u))   # in front of him: face + bare hand
+        return (f[0] + 0.35, f[1] + 0.25, 1.45), ((hd[0] + ah[0]) / 2, (hd[1] + ah[1]) / 2, (hd[2] + ah[2]) / 2), 35
     if shot == 's20a':
         ang = math.radians(180 + 14 * math.sin((t - a) * 0.9))
-        return (SKY_LAYERS[0] + math.cos(ang) * 7.0, SKY_LAYERS[1] + math.sin(ang) * 7.0, 1.4), SKY_LAYERS, 35
+        return (SKY_LAYERS[0] + math.cos(ang) * 10.0, SKY_LAYERS[1] + math.sin(ang) * 10.0, 1.5), SKY_LAYERS, 28
     if shot == 's20b': return (ar[0] + 2.0, ar[1] - 1.7, 1.55), (ah[0], ah[1], ah[2] - 0.15), 35
     if shot == 's21':
         j = 0.02 * math.sin(t * 23) + 0.015 * math.sin(t * 37)
@@ -495,26 +511,34 @@ def cam_spec(shot, t, P):
         else: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 5.0), (SH[0] - 5.6, SH[1] - 2.6, 0.5), _u(t, 52.4, 53.4))
         return loc, (SH[0] - 1.4, SH[1] - 0.2, 0.9), 24
     if shot == 's23': return (SH[0] - 0.4, SH[1] + A.lerp(6.4, 5.4, u), 1.3), (SH[0] - 0.7, SH[1], 0.75), 28
-    if shot == 's24a': return (TRENCH_OUT[0] - 3.0, TRENCH_OUT[1] - 2.3, 1.0), (ar[0], ar[1], 0.8), 35
+    if shot == 's24a': return (TRENCH_OUT[0] - 2.2, TRENCH_OUT[1] - 2.8, 2.3), (ar[0] + 0.3, ar[1], 0.5), 35
     if shot == 's24b':
         f = ahead((ah[0], ah[1]), P['arjun_h'], A.lerp(1.15, 0.95, u))
         return (f[0], f[1] + 0.12, ah[2] + 0.05), ah, 50
-    if shot == 's25': return (ar[0] + 1.6, ar[1] + 0.3, 1.75), (bh[0], bh[1], bh[2]), 35
+    if shot == 's25': return _over_shoulder(ar, (bh[0], bh[1], bh[2] - 0.2), back=2.4, side=0.4, z=1.9), (bh[0], bh[1], bh[2] - 0.2), 40
     if shot == 's26':
-        mid = ((ar[0] + bx) / 2, (ar[1] + by) / 2, 0.8)
-        return (mid[0] + 3.0, mid[1] - 26.0, 1.4), mid, 16
+        # tracking beside the runner, the bear charging behind him on the same side of frame
+        # ahead of the runner looking back: he runs at us, the bear charges behind him on the same line
+        dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0
+        loc = (ar[0] + dx / sep * 4.2 + 0.5, ar[1] + dy / sep * 4.2, 1.25)
+        return loc, (ar[0] - dx / sep * 2.5, ar[1] - dy / sep * 2.5, 0.75), 28
     if shot == 's27':
-        return _lerp3((bx - 4.6, by + 1.3, 0.85), (bx - 2.8, by + 1.0, 0.85), u), (TRENCH_OUT[0], TRENCH_OUT[1], 1.0), 28
-    if shot == 's28': return _lerp3((76.0, -60.0, 6.0), (76.0, -61.0, 9.0), u), (76.0, -32.5, 0.6), 18
+        # the group seen from the bear's side, close and low: they stand tall, arms up (the bear's view)
+        dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
+        d = A.lerp(7.5, 6.2, u)
+        return (TRENCH_OUT[0] + dx / L * d, TRENCH_OUT[1] + dy / L * d + 0.6, 0.85), (TRENCH_OUT[0], TRENCH_OUT[1], 1.15), 24
+    if shot == 's28':                                    # over the group's shoulders: flare lands between them and the bear
+        tg = (72.0, -32.2, 0.7)
+        return _over_shoulder(ar, tg, back=A.lerp(2.4, 2.8, u), side=0.7, z=A.lerp(1.8, 1.95, u)), tg, 35
     if shot == 's29':
-        final = ((HOLE2[0] + 0.35, HOLE2[1] + 2.7, 0.45), (HOLE2[0] - 0.2, HOLE2[1], 0.3))
+        final = ((HOLE2[0] - 0.4, HOLE2[1] + 4.6, 0.8), (HOLE2[0] - 1.0, HOLE2[1], 0.35))
         hr = math.radians(bhd)
         follow = ((bx + math.cos(hr) * 0.8 - math.sin(hr) * 3.0, by + math.sin(hr) * 0.8 + math.cos(hr) * 3.0, 0.6), (bh[0], bh[1], 0.5))
         k = _u(t, 74.3, 75.2)
         return _lerp3(follow[0], final[0], k), _lerp3(follow[1], final[1], k), 35
     if shot == 's30':
-        ang = math.radians(40 + 10 * u)
-        return (WATCH[0] + 5.0 * math.cos(ang), WATCH[1] + 5.0 * math.sin(ang), 1.8), (WATCH[0], WATCH[1], 1.1), 28
+        ang = math.radians(H_BEAR_FROM_WATCH + 38 + 10 * u)   # in front of them, on the bear's side: faces, binoculars, notebook
+        return (WATCH[0] + 4.6 * math.cos(ang), WATCH[1] + 4.6 * math.sin(ang), 1.5), (WATCH[0], WATCH[1], 1.15), 28
     if shot == 's31': return _lerp3((82.4, -45.02, 30.0), (82.4, -45.02, 70.0), u), (82.4, -45.0, 0.0), 18
     if shot == 's32':
         return (ar[0] + CAM_DIR[0] * A.lerp(3.6, 3.0, u), ar[1] + CAM_DIR[1] * A.lerp(3.6, 3.0, u), 1.25), (ar[0], ar[1], 1.0), 35
@@ -743,7 +767,7 @@ def apply(shot, t):
     num = O['number']
     num.location = (hs_a['x'] + CAM_DIR[0] * 1.3, hs_a['y'] + CAM_DIR[1] * 1.3, 0.35)
     num.rotation_euler = (math.radians(90), 0, math.radians(H_CAM + 90))
-    M.pop(num, t, E['number']) if t >= E['number'] else setattr(num, 'hide_render', True)
+    A.show(num, False)                                 # the number is a 2D sticker in post (the 3D sign read as a grey disc)
 
     # ---------------- camera last (actors are posed)
     bpy.context.view_layer.update()
