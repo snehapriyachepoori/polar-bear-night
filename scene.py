@@ -151,6 +151,9 @@ def build():
     _attach(A, O['phone'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.08, 0.02))
     O['flaregun'] = A.box('flaregun', (0.05, 0.22, 0.12), (0, 0, 0), T.toon('flaregun', (0.95, 0.4, 0.1)))
     _attach(A, O['flaregun'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.1, 0.03))
+    O['notebook'] = A.box('notebook', (0.03, 0.16, 0.21), (0, 0, 0), T.toon('notebook', (0.98, 0.86, 0.30)))   # Meera writes (s30)
+    T.ink(O['notebook'], 0.004)
+    _attach(A, O['notebook'], humans['meera'], R['human']['bones']['hand_l'], (0, 0.09, 0.04))
     O['bino'] = A.icon_prop('bino', 'binoculars', s=0.3)
     _attach(A, O['bino'], humans['arjun'], R['human']['bones']['hand_l'], (0, 0.08, 0.05))
     # vessels inside the finger (body window on the hand shot): a small stage near the hand at the cut

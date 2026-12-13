@@ -294,7 +294,7 @@ def pose_clips(root, items, fps=30):
         ch, (fa, fb) = bank[key]; L = max(1.0, fb - fa); f = u * fps
         f = fa + (f % L if loop else min(max(f, 0.0), L))
         for owner, attr, i, fc in ch:
-            k = (id(owner), attr, i); v = fc.evaluate(f) * w / tot
+            k = (owner.as_pointer(), attr, i); v = fc.evaluate(f) * w / tot   # NOT id(): each clip holds its own wrapper of a bone, so blends never summed (scale 0.1 mid-crossfade)
             if k in acc: acc[k][3] += v
             else: acc[k] = [owner, attr, i, v]
     for owner, attr, i, v in acc.values():
@@ -611,6 +611,7 @@ def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), s
     T.noink(wb); wb.visible_shadow = False
     W['corridor_lid'] = lid = box('corridor_lid', (kx1 - kx0 + 0.2, ky1 - ky0 + 0.2, 0.04), ((kx0 + kx1) / 2, (ky0 + ky1) / 2, -0.02), snow)
     lid.visible_shadow = False
+    T.noink(g, slab, wb, lid)                           # their straight edges drew a box outline in the top view (s06)
     W['holes'] = []
     for i, (x, y, r) in enumerate(holes):
         h = cyl(f'hole{i}', r, 0.02, (x, y, 0.005), sea, seg=28); T.noink(h); W['holes'].append(h)
