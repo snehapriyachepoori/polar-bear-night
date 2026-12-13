@@ -123,7 +123,7 @@ def build():
     sg = A.empty('sniff')                               # s14a: 3 pale wavy scent lines drawn INTO the nose (not orange puffs)
     sm_ = A.emit_mat('sniff_m', (1.0, 0.97, 0.78), 1.2)
     for i in range(3):                                  # local +X = toward the nose; a gentle wave, 0.45 m long
-        pts = [(0.45 * j / 24, 0.0, 0.025 * math.sin(j / 24 * math.tau * 1.5 + i)) for j in range(25)]
+        pts = [(0.26 * j / 24, 0.0, 0.02 * math.sin(j / 24 * math.tau * 1.5 + i)) for j in range(25)]
         o = A._arc(f'sniff_{i}', pts, 0.006, sm_, sg); T.noink(o); o.visible_shadow = False
     O['sniff'] = sg
     S.sky_stage('sky_hole', SKY_HOLE, radius=9)

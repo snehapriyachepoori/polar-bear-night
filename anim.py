@@ -728,8 +728,8 @@ def apply(shot, t):
         side = Vector((-sn.y, sn.x, 0)).normalized()
         for i, p_ in enumerate(sg_.children):              # 3 wavy lines fanned out, sliding into the nostrils
             u_ = ((t - 29.55) / 0.6 + i / 3) % 1.0; lane = (i - 1) * 0.07
-            d_ = (sn * 1.0 + side * (i - 1) * 0.35 + Vector((0, 0, (i - 1) * 0.12))).normalized()   # line axis -> nose
-            start = nz + d_ * (0.62 - 0.4 * u_) + Vector((0, 0, 0.02))
+            d_ = (sn * 1.0 + side * (i - 1) * 0.5 + Vector((0, 0, 0.15 + (i - 1) * 0.25))).normalized()   # line axis -> nose
+            start = nz + d_ * (0.36 - 0.22 * u_) + Vector((0, 0, 0.02))
             p_.location = start; p_.rotation_euler = (-d_).to_track_quat('X', 'Z').to_euler()
             k_ = max(0.05, 1.0 - u_); p_.scale = (k_, 1, 1)
     for k in ('mouth_in', 'tongue'):
