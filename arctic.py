@@ -501,7 +501,7 @@ def parka_shell(root, body, arm, vp, gname, parka, puff=0.07):
 
 def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0, 0), up=(0, 0, 1), skin=(0.96, 0.78, 0.62),
              mouths=True, offset=(0.0, 0.0, 0.0), brow=(0.22, 0.14, 0.10), pitch=0.0, body=None, inset=0.05, eye_depth=0.55,
-             side_eyes=0.0, eye_scale=1.0, nose=None):
+             side_eyes=0.0, eye_scale=1.0, nose=None, ear_bones=None):
     """Build a big readable cartoon face on the head bone of a rigged human (the base characters have no face).
     A face frame (empty) sits at the head centre in REST pose with local X = forward, Y = the character's left,
     Z = up, and is parented to the head bone keeping that placement, so every part follows every clip while
@@ -532,16 +532,14 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     es = eye_scale; F_es = es
     if not mouths:                                      # animals: pure white sclera (a toon white shaded lilac), black pupil
         white = emit_mat('face_white_pure', (1, 1, 1)); black = emit_mat('face_black_pure', (0.02, 0.02, 0.03))
-    pr = 0.14 if mouths else 0.19                      # animals: a big black pupil
+    pr = 0.14 if mouths else 0.15                      # animals: a big black pupil inside a clear white oval
     for s, tag in ((1, 'L'), (-1, 'R')):
         P['eye' + tag] = sphere(f'{name}_eye{tag}', r * 0.30 * es, (r * 0.80, s * r * 0.36, r * 0.12), white, fr, (0.55, 0.92, 1.18), 20)
         p = sphere(f'{name}_pup{tag}', r * pr * es, (r * 0.97, s * r * 0.36, r * 0.12), black, fr, (0.4, 1, 1), 14); P['pup' + tag] = p
-        P['hl' + tag] = sphere(f'{name}_hl{tag}', r * 0.05 * es, (r * 1.02, s * r * 0.31, r * 0.19), emit_mat('face_hl_pure', (1, 1, 1)), fr, (0.5, 1, 1), 8)
+        P['hl' + tag] = sphere(f'{name}_hl{tag}', r * (0.05 if mouths else 0.075) * es, (r * 1.02, s * r * 0.31, r * 0.19), emit_mat('face_hl_pure', (1, 1, 1)), fr, (0.5, 1, 1), 8)
         P['lid' + tag] = sphere(f'{name}_lid{tag}', r * 0.32 * es, (r * 0.81, s * r * 0.36, r * 0.12), skin_m, fr, (0.6, 0.95, 1.2), 20)
-        bt = 1.0 if mouths else 1.8                     # animals: a thick dark brow stroke, readable in profile
+        bt = 1.0 if mouths else 1.3                     # animals: a dark brow stroke right over the eye
         b = box(f'{name}_brow{tag}', (r * 0.06 * bt, r * 0.34 * es, r * 0.07 * bt), (r * 0.92, s * r * 0.36, r * 0.52), brow_m, fr); b['s'] = s
-        if not mouths:                                  # dark-grey eyelid line over the top of the eye
-            P['lln' + tag] = sphere(f'{name}_lln{tag}', r * 0.31 * es, (r * 0.80, s * r * 0.36, r * 0.12), _fm('face_lidline', (0.22, 0.22, 0.26)), fr, (0.3, 0.98, 0.16), 16)
         P['brow' + tag] = b
         bl = cyl(f'{name}_blush{tag}', r * 0.17, r * 0.01, (r * 0.93, s * r * 0.56, -r * 0.22), blush, fr, disc, 16); P['blush' + tag] = bl
     P['pale'] = sphere(f'{name}_pale', r * 1.04, (0, 0, r * 0.1), pale, fr, (1.0, 1.0, 1.05), 20)
@@ -552,6 +550,12 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
         for i in range(3):
             P[f'wrk{i}'] = box(f'{name}_wrk{i}', (r * 0.05, r * 0.42, r * 0.045), (r * (1.15 + 0.2 * i), 0, r * 0.3), brow_m, fr)
     F['es'] = F_es
+    if ear_bones:                                       # ear bases in the rest pose (world): the eyes are measured from them
+        ew = {}
+        for nm_ in ear_bones:
+            b_ = arm.data.bones.get(nm_)
+            if b_: p_ = arm.matrix_world @ b_.head_local; ew['L' if p_.y > c.y else 'R'] = p_
+        if len(ew) == 2: F['ears_w'] = ew
     F['inset'] = inset; F['side'] = side_eyes        # animals: eyes on the SIDES of the head (seen in profile and 3/4)
     for tag in 'LR': P['eye' + tag].scale.x = eye_depth          # animals: flatter eyes that stay inside the silhouette
     if body is not None: _snap_face(F, body, mw)
@@ -574,22 +578,33 @@ def _snap_face(F, body, mw):
         o = mw @ Vector((12 * r, y, z)); hit = tree.ray_cast(o, -fw, 24 * r)
         return (mw.inverted() @ hit[0]).x if hit[0] is not None else None
     a = math.radians(F.get('side', 0.0))
-    if a:                                              # side eyes: ray in from the side-front direction d (face space)
-        Mi = mw.inverted()
+    if a:                                              # animals: eyes measured from the mesh (nose tip -> ear bases)
+        Mi = mw.inverted(); Mi3 = Mi.to_3x3(); c0 = mw.translation; es = F.get('es', 1.0)
+        near = [v for v in vs if (v - c0).length < 4.5 * r and v.z > c0.z - 2.2 * r]
+        nose = max(near, key=lambda v: v.x + 0.35 * v.z) if near else c0 + Vector((2 * r, 0, 0))
+        ears = F.get('ears_w') or {}
+        lat = F.get('eye_lat', 0.47 * r)               # bear: 0.08 m each side of the midline
+        F['nose_w'] = nose.copy()
         for tag, sg in (('L', 1), ('R', -1)):
-            d = Vector((math.cos(a), sg * math.sin(a), 0.0)); z = P['eye' + tag].location.z
-            org = mw @ (Vector((0, 0, z)) + d * 12 * r); dw = (R3 @ -d).normalized()
-            hit = tree.ray_cast(org, dw, 24 * r)
+            ear = ears.get(tag) or (nose + Vector((-3.0 * r, sg * 0.6 * r, 0.9 * r)))
+            base = nose.lerp(Vector((ear.x, c0.y, ear.z)), 0.38)                  # 38% of the way nose -> ear, on the midline
+            sn = Vector((nose.x - ear.x, 0.0, nose.z - ear.z)).normalized()     # the snout direction (midline plane)
+            side = Vector((0, sg, 0))
+            dd = (sn * math.cos(math.radians(28)) + side * math.sin(math.radians(28))).normalized()   # forward-out 28 deg
+            q = base + side * lat + Vector((0, 0, 0.12 * r))                     # a little above the snout bridge
+            hit = tree.ray_cast(q + dd * 6 * r, -dd, 12 * r)
+            if hit[0] is None: hit = tree.ray_cast(q + side * 6 * r, -side, 12 * r)
             if hit[0] is None: continue
-            hp = Mi @ hit[0]
+            hp = Mi @ hit[0]; d = (Mi3 @ dd).normalized()
+            rot = d.to_track_quat('X', 'Z').to_euler()
             c = hp - d * F.get('inset', 0.05) * r
-            for k in ('eye', 'lid', 'lln'):
-                if k + tag in P: P[k + tag].location = c; P[k + tag].rotation_euler = (0, 0, sg * a)
-            if 'lln' + tag in P: P['lln' + tag].location = c + Vector((0, 0, 0.27 * r * F.get('es', 1.0)))
-            front = c + d * r * 0.30 * F.get('es', 1.0) * P['eye' + tag].scale.x
-            P['pup' + tag].location = front - d * 0.03 * r; P['pup' + tag].rotation_euler = (0, 0, sg * a)
-            P['hl' + tag].location = front + d * 0.005 * r + Vector((0, 0, 0.07 * r)); P['hl' + tag].rotation_euler = (0, 0, sg * a)
-            b = P['brow' + tag]; b.location = hp + d * 0.05 * r + Vector((0, 0, (0.36 + 0.2 * (F.get('es', 1.0) - 1)) * r)); b.rotation_euler = (0, 0, sg * a)
+            for k in ('eye', 'lid'):
+                P[k + tag].location = c; P[k + tag].rotation_euler = rot
+            front = c + d * r * 0.30 * es * P['eye' + tag].scale.x
+            P['pup' + tag].location = front - d * 0.03 * r; P['pup' + tag].rotation_euler = rot
+            up = (Mi3 @ Vector((0, 0, 1))).normalized()
+            P['hl' + tag].location = front + d * 0.05 * r + up * 0.07 * r * es; P['hl' + tag].rotation_euler = rot
+            b = P['brow' + tag]; b.location = c + d * 0.12 * r + up * 0.36 * r * es; b.rotation_euler = rot   # right over the eye
     for i in range(3):                                 # wrinkle strokes ON the top of the snout (ray straight down)
         o = P.get(f'wrk{i}')
         if o is None: continue

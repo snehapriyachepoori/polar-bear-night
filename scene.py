@@ -69,7 +69,8 @@ def build():
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
                                     mouths=False, offset=tuple(f['offset']), brow=tuple(f.get('brow', (0.25, 0.22, 0.22))),
                                     pitch=f.get('pitch', 0.0), body=N.body_mesh(name) if f.get('snap', True) else None,
-                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.3), side_eyes=f.get('side', 0.0), eye_scale=1.8)   # big clear cartoon eyes
+                                    inset=f.get('inset', 0.07), eye_depth=f.get('eye_depth', 0.5), side_eyes=f.get('side', 0.0), eye_scale=1.3,
+                                    ear_bones=[b for k in ('ear_l', 'ear_r') for b in a['bones'].get(k, [])[:1]])   # big clear cartoon eyes
         return root
     bear = animal('bear', 'bear', HOLE1)
     seal = animal('seal', 'seal', (-4, 0))
@@ -91,8 +92,10 @@ def build():
     O['snow'] = N._snowfall_build(240, __import__('random').Random(5))
 
     # bear extras: snow pile (hook), breath clouds, x-ray copy, snow bursts
-    O['pile'] = A.snow_pile('pile', bear, tuple(R['bear']['bones']['spine']), size=(0.9, 0.5, 0.22), offset=tuple(R['bear'].get('pile_offset', (0, 0, 0.3))))
+    O['pile'] = A.snow_pile('pile', bear, tuple(R['bear']['bones']['spine']), size=(1.0, 0.55, 0.3), offset=tuple(R['bear'].get('pile_offset', (0, 0, 0.3))))
     O['breath_bear'] = A.puffs_build('breath_bear', 8, (1, 1, 1), 0.45, 0.06)
+    O['flake'] = A.sphere('flake', 0.028, (0, 0, -50), A.emit_mat('flake_m', (1, 1, 1)), None, (1, 1, 0.7), 10)   # lands on the nose
+    T.ink(O['flake'], 0.004)
     O['breath_h'] = A.puffs_build('breath_h', 6, (1, 1, 1), 0.4, 0.035)
     O['X'] = A.xray_build('xray', bear)
     O['burst'] = A.burst_build('burst', 70)
@@ -113,6 +116,7 @@ def build():
     T.noink(*g.children)
     O['seal_icon'] = A.sphere('seal_icon', 0.45, (0, 0, 0.03), T.toon('sealicon', (0.42, 0.45, 0.50)), seg=12, scale=(1.6, 0.8, 0.12))
     O['smell_lines'] = A.puffs_build('smell_lines', 10, (1.0, 0.6, 0.2), 0.75, 0.18, 5)
+    O['sniff'] = A.puffs_build('sniff', 9, (1.0, 0.62, 0.2), 0.9, 0.03, 9)          # s14a: sniff streaks into the nose
     S.sky_stage('sky_hole', SKY_HOLE, radius=9)
     disc = A.empty('hole_disc', SKY_HOLE)
     A.cyl('hole_disc_ice', 1.6, 0.5, (0, 0, 0), T.toon('ice_disc', (0.86, 0.94, 1.0)), disc, seg=40)

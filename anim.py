@@ -125,6 +125,7 @@ def run_timeline(segs, t, clipnames):
 
 # ================================================================== THE BEAR
 B = R['bear']; BC = B['clips']; BW = B['speed']['walk']; BR = B['speed']['run']; HA = B['head_ahead']
+BELLY_Z = -0.48               # the sphinx / belly pose: Idle lowered until the chest lies on the ice
 BWV, BRV = 1.3, 10.0          # travel speeds the story timing was written for (stride = clip speed, measured in rig_map)
 HB1 = (HOLE1[0] - HA, HOLE1[1], 0.0)                         # lying with its chin at the hole, facing +X
 HB2 = (HOLE2[0] - HA, HOLE2[1], 0.0)
@@ -144,7 +145,8 @@ P_LEAVE_B = [(63.6, -32.0), (58.0, -34.5), (52.0, -37.0)]
 P_TO_HOLE2 = [(HB2[0] - 3.2, HB2[1] - 0.4), (HB2[0], HB2[1])]
 
 COMMON = [
-    Seg(-10.0, 5.25, 'lie', 'at', loop=False, rate=50, at=HB1),                       # frozen wait (Die held at its end)
+    Seg(-10.0, 5.12, 'idle', 'at', rate=0.35, at=HB1, z=BELLY_Z),                       # flat on its belly at the hole (Idle sunk
+                                                                                        # into the ice: legs hidden, head up, level)
     Seg(5.12, 6.6, 'attack', 'at', loop=False, rate=1.1, at=HB1),                      # SNAP (crossfade done by 5.3)
     Seg(6.6, 8.2, 'idle', 'at', at=HB1),
     Seg(8.2, 10.6, 'walk', 'path', pts=[WALK_IN_START, (HB1[0], HB1[1])], v=BWV, stride=BW),
@@ -201,14 +203,16 @@ def bear_state(t):
     elif 29.9 <= t < 31.2: head = [(29.9, (0, 0)), (30.1, (-15, 0)), (30.4, (25, -12)), (30.7, (25, 14)), (31.0, (20, 0)), (31.2, (0, 0))]
     elif T_ARRIVE <= t < 61.5: head = [(56.0, (0, 0)), (56.6, (15, 20)), (57.6, (15, -20)), (58.8, (10, 10)), (60.0, (5, 0)), (61.5, (0, 0))]
     elif 66.17 <= t < 68.9: head = [(66.17, (0, 0)), (66.6, (18, 0)), (68.9, (18, 0))]
+    elif t >= 87.0: head = [(87.0, (0, 0)), (87.6, (6, 12)), (99.0, (6, 12))]                      # curious, head a little turned
     elif 68.9 <= t < 69.3: head = [(68.9, (18, 0)), (69.0, (30, -15)), (69.3, (5, 0))]          # flinch at the red burst
     st['head'] = head
     jaw = [(23.2, 0), (23.45, 32), (23.75, 32), (24.0, 0)] if 23.2 <= t < 24.0 else []
     if 15.7 <= t < 21.0: jaw = [(t, 20 + 9 * math.sin(math.tau * 1.6 * t))]                   # panting after the charge
-    elif 29.7 <= t < 30.6: jaw = [(29.7, 0), (29.85, 9), (30.4, 9), (30.6, 0)]               # sniffing, curious
+    elif 29.4 <= t < 31.4: jaw = [(29.4, 0), (29.6, -24), (31.2, -24), (31.4, 0)]           # Idle hangs the jaw open: closed (no fangs)
+    elif t >= 87.0: jaw = [(87.0, 0), (87.3, -32), (99.0, -32)]                                          # the ending: calm, mouth closed
     st['jaw'] = jaw
     ears = []
-    if 0.5 <= t < 0.85: ears = [(0.5, 0), (0.62, 28), (0.85, 0)]                        # the one ear twitch
+    if 0.5 <= t < 0.95: ears = [(0.55, 0), (0.65, 60), (0.95, 0)]                       # the one ear twitch (big, at 0.6)
     elif 29.55 <= t < 30.6: ears = [(29.55, 0), (29.7, -35), (30.6, -30)]              # snap forward (up by 29.8)
     elif 66.17 <= t < 69.6: ears = [(66.17, 0), (66.5, 40), (69.6, 40)]                # flat back: unsure
     else:
@@ -444,13 +448,15 @@ def cam_spec(shot, t, P):
     n, a, b = shot_of(t); u = _u(t, a, b)
     bx, by = P['bear'][0], P['bear'][1]; bh = P['bear_head']; bhd = P['bear_h']
     ar = P['arjun']; ah = P['arjun_head']
-    if shot == 's01':                                    # front 3/4 just above the near eye: the eye face-on + the hole
-        e, n, sn = Vector(P['bear_eye']), Vector(P['bear_eye_out']), Vector(P['bear_snout'])
-        v = Vector((n.x, n.y, 0)).normalized() * 0.55 + Vector((sn.x, sn.y, 0)).normalized() * 0.75 + Vector((0, 0, 0.32))
-        v.normalize(); hole = Vector((HOLE1[0], HOLE1[1], 0.0)); mid = e.lerp(hole, 0.42)
-        d = A.lerp(2.7, 2.5, u)
-        return tuple(mid + v * d), tuple(mid), 30
-    if shot == 's02': return (-14.0, 11.0, 2.0), (-1.0, 0.0, 0.4), 28
+    if shot == 's01':                                    # low, close, in front of the face: face + hole in the lower 2/3
+        nz, hole = Vector(P['bear_nose']), Vector((HOLE1[0], HOLE1[1], 0.0))
+        sn = Vector(P['bear_snout']); f = Vector((sn.x, sn.y, 0)).normalized(); sd = Vector((-f.y, f.x, 0))
+        mid = nz.lerp(hole, 0.35)
+        cam = mid + f * 1.9 + sd * 0.75 + Vector((0, 0, 0.62 - mid.z))
+        return tuple(cam), tuple(mid + Vector((0, 0, 0.22))), A.lerp(35, 40, A.smooth(u))   # noticeable push-in
+    if shot == 's02':                                    # still wide-ish, but the bear >= 30% of the frame height: snow piles read
+        c = (bx - 0.3, by, 0.35); a_ = math.radians(bhd + 125)
+        return (c[0] + 2.7 * math.cos(a_), c[1] + 2.7 * math.sin(a_), 1.2), c, 24
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
     if shot == 's04a': return (0.95, 0.85, 0.32), (0.0, 0.0, 0.0), 50
     if shot == 's04b':
@@ -534,16 +540,15 @@ def cam_spec(shot, t, P):
         return (f[0], f[1] + 0.12, ah[2] + 0.05), ah, 50
     if shot == 's25': return _over_shoulder(ar, (bh[0], bh[1], bh[2] - 0.2), back=2.4, side=0.4, z=1.9), (bh[0], bh[1], bh[2] - 0.2), 40
     if shot == 's26':
-        # front 3/4 of Arjun running (his panicked face), the galloping bear behind him on the other side of the frame
         hr = math.radians(P['arjun_h']); hx, hy = math.cos(hr), math.sin(hr)
+        if t < 62.6:                                     # part 1 (cut): close front 3/4, he runs at us, panic face
+            sx, sy = -hy, hx
+            c = (ar[0] + hx * 2.6 + sx * 1.0, ar[1] + hy * 2.6 + sy * 1.0, 1.35)
+            return c, (ah[0] + hx * 0.3, ah[1] + hy * 0.3, ah[2] - 0.25), 40
+        # part 2 (cut): the chase, long lens on the bear -> him line: him big in front, the galloping bear behind
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        vx, vy = ux * 0.85 + hx * 0.5, uy * 0.85 + hy * 0.5; vn = math.hypot(vx, vy) or 1.0; vx, vy = vx / vn, vy / vn
-        c = (ar[0] + vx * 3.4, ar[1] + vy * 3.4, 1.25)
-        aa = math.atan2(ar[1] - c[1], ar[0] - c[0]); ab = math.atan2(by - c[1], bx - c[0])
-        if ab - aa > math.pi: ab -= math.tau
-        if aa - ab > math.pi: ab += math.tau
-        am = aa * 0.55 + ab * 0.45
-        return c, (c[0] + math.cos(am) * 8.0, c[1] + math.sin(am) * 8.0, 0.95), 30
+        c = (ar[0] + ux * 6.0 - uy * 1.2, ar[1] + uy * 6.0 + ux * 1.2, 1.4)
+        return c, (ar[0] - ux * 6.0, ar[1] - uy * 6.0, 0.9), 60
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -577,12 +582,13 @@ def cam_spec(shot, t, P):
 
 
 # ================================================================== sky + grades + world switches (pure)
-SKY = [(0.0, (0.95, 0.80, 0.76), 6, -60), (1.6, (0.95, 0.80, 0.76), 6, -60), (2.15, (0.95, 0.80, 0.76), 6, -60),
-       (2.2, (0.93, 0.72, 0.66), 4, -62), (2.75, (0.93, 0.72, 0.66), 4, -62), (2.8, (0.86, 0.62, 0.62), 3, -64),
+SKY = [(0.0, (0.95, 0.80, 0.76), 8, -60), (1.6, (0.95, 0.80, 0.76), 8, -60), (2.15, (0.95, 0.80, 0.76), 8, -60),   # the sun
+       (2.2, (0.92, 0.66, 0.58), 5, -62), (2.75, (0.92, 0.66, 0.58), 5, -62), (2.8, (0.80, 0.50, 0.52), 2, -64),      # drops
+       (3.4, (0.80, 0.50, 0.52), 2, -64), (4.6, (0.86, 0.62, 0.62), 3, -64),                                           # at each cut
        (14.0, (0.86, 0.64, 0.64), 4, -60), (23.5, (0.62, 0.52, 0.66), 2, -60), (24.0, (0.06, 0.10, 0.22), 35, -140),
        (57.5, (0.06, 0.10, 0.22), 35, -140), (58.5, (0.40, 0.52, 0.75), 12, -100), (71.5, (0.52, 0.62, 0.82), 14, -100),
        (72.5, (0.99, 0.86, 0.62), 10, -80), (90.0, (1.0, 0.90, 0.70), 14, -80)]
-PILE = [(1.6, 0.0), (2.17, 0.0), (2.2, 0.35), (2.77, 0.35), (2.8, 0.7), (3.37, 0.7), (3.4, 1.0), (5.29, 1.0), (5.31, 0.0)]
+PILE = [(1.6, 0.34), (2.17, 0.34), (2.2, 0.67), (2.77, 0.67), (2.8, 1.0), (5.29, 1.0), (5.31, 0.0)]   # 3 clear steps in s02
 SNOWFALL = [('s01', 'light'), ('s02', 'light'), ('s04a', 'light'), ('s04b', 'light'), ('s12', 'heavy'), ('s14a', 'light'),
             ('s14b', 'light'), ('s21', 'storm'), ('s22', 'light')]
 NIGHT = (24.0, 58.0)
@@ -630,10 +636,10 @@ def _keys_rot(root, bones, t, keys, axis_pitch=(1, 0, 0), axis_yaw=(0, 0, 1)):
 
 
 # animal acting: big cartoon eyes + brows over their own jaw/ear clips (film time, rewinds replay the same faces)
-BEAR_FACE = [(0.0, 'neutral'), (4.4, 'focus'), (4.8, 'focus'), (5.15, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
+BEAR_FACE = [(0.0, 'focus'), (4.8, 'focus'), (5.15, 'brave'), (6.6, 'neutral'), (9.9, 'focus'), (12.6, 'focus'),
              (14.3, 'brave'), (15.9, 'uhoh'), (16.6, 'cold'), (17.8, 'panic'), (19.4, 'neutral'), (22.6, 'sleepy'),
              (24.0, 'sleepy'), (29.5, 'wonder'), (31.0, 'focus'), (58.0, 'focus'), (61.7, 'brave'), (68.4, 'scared'),
-             (69.6, 'uhoh'), (72.0, 'neutral'), (74.0, 'cheeky'), (75.2, 'focus'), (80.0, 'happy')]
+             (69.6, 'uhoh'), (72.0, 'neutral'), (74.0, 'cheeky'), (75.2, 'focus'), (80.0, 'happy'), (86.8, 'wonder')]
 SEAL_FACE = [(0.0, 'neutral'), (3.4, 'wonder'), (5.0, 'scared'), (14.0, 'scared'), (15.0, 'relief')]
 FOX_FACE = [(0.0, 'focus'), (11.0, 'cheeky'), (13.1, 'happy'), (13.4, 'scared'), (14.0, 'neutral'), (73.0, 'cheeky'), (75.2, 'happy')]
 
@@ -664,13 +670,30 @@ def apply(shot, t):
     A.breath(bear, t, *bs['breath'], bone=_bones('bear', 'chest'))
     ax = R['bear'].get('head_axes', {'pitch': [1, 0, 0], 'yaw': [0, 0, 1]})
     _keys_rot(bear, _bones('bear', 'head'), t, bs['head'], ax['pitch'], ax['yaw'])
-    _keys_rot(bear, _bones('bear', 'jaw'), t, bs['jaw'])
-    _keys_rot(bear, _bones('bear', 'ear_l'), t, bs['ears']); _keys_rot(bear, _bones('bear', 'ear_r'), t, bs['ears'])
+    _keys_rot(bear, _bones('bear', 'jaw'), t, bs['jaw'], (0, 0, -1))      # measured: the jaw opens about -Z (X did nothing)
+    _keys_rot(bear, _bones('bear', 'ear_l'), t, bs['ears'], (0, 0, 1)); _keys_rot(bear, _bones('bear', 'ear_r'), t, bs['ears'], (0, 0, 1))
     # world-space head aim on top of the clip: s14a wakes up (head lifts upright, turns to us), s33 looks at the camera
     O['F_bear']['wrinkle'] = A.keys_value(t, [(29.55, 0.0), (29.75, 1.0), (30.4, 1.0), (30.6, 0.0)]) if 29.55 <= t < 30.6 else 0.0
     A.face(O['F_bear'], t, BEAR_FACE, seed=7)
     jv = A.keys_value(t, bs['jaw']) if bs['jaw'] else 0.0      # the red mouth + tongue only while the mouth is open
-    mo = jv > 4 or bs['seg'] in ('attack', 'attack2', 'eat') or t >= 87.0
+    mo = jv > 4 or bs['seg'] in ('attack', 'attack2', 'eat')
+    FPb = O['F_bear']['parts']                             # s14a: the nose twitches while it sniffs, streaks fly into it
+    nk = 1 + 0.22 * max(0.0, math.sin(math.tau * 5.5 * t)) if 29.6 <= t < 30.8 else 1.0
+    if 'nose' in FPb: FPb['nose'].delta_scale = (nk, nk, nk)
+    fl = O['flake']; fl.hide_render = not (shot == 's01' and t >= 0.6)
+    if shot == 's01' and t >= 0.6:                        # a snowflake drifts down and lands on the black nose at 1.3
+        bpy.context.view_layer.update(); nz = FPb['nose'].matrix_world.translation + Vector((0, 0, 0.045))
+        k_ = A.smooth(min(1.0, (t - 0.6) / 0.7)); w_ = (1 - k_) * 0.12 * math.sin(t * 7)
+        fl.location = (nz.x + w_ + (1 - k_) * 0.1, nz.y + (1 - k_) * 0.05, nz.z + (1 - k_) * 0.7)
+    sg_ = O['sniff']; A.show(sg_, shot == 's14a' and 29.55 <= t < 30.8)
+    if shot == 's14a' and 29.55 <= t < 30.8:
+        bpy.context.view_layer.update()
+        nz = FPb['nose'].matrix_world.translation; sn = Vector(bear_snout())
+        for i, p_ in enumerate(sg_.children):
+            u_ = ((t - 29.55) / 0.45 + p_['ph']) % 1.0; lane = (i % 3 - 1) * 0.07
+            side = Vector((-sn.y, sn.x, 0)).normalized()
+            p_.location = nz + sn * (0.75 * (1 - u_) + 0.05) + side * lane * (1 - u_) + Vector((0, 0, 0.04 * (i % 3 - 1) * (1 - u_)))
+            p_.rotation_euler = sn.to_track_quat('X', 'Z').to_euler(); p_.scale = (3.0, 0.7, 0.7)
     for k in ('mouth_in', 'tongue'):
         if k in O['F_bear']['parts']: O['F_bear']['parts'][k].hide_render = not mo
     for nm in ('fox', 'seal'):                                  # their mouths stay closed (lip line only)
@@ -773,7 +796,8 @@ def apply(shot, t):
     bh = A.bone_world(bear, _bones('bear', 'head'))
     sn = bear_snout()                                   # out of the real nose tip (not ahead of the body heading)
     A.puffs(O['breath_bear'], t, (bh[0] + sn[0] * 0.62, bh[1] + sn[1] * 0.62, max(0.06, bh[2] + sn[2] * 0.62)),
-            shot in ('s04a', 's12', 's25'), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0))
+            shot in ('s04a', 's12', 's25') or (shot == 's01' and t >= 0.95), rise=0.15, spread=0.15, life=2.2, wind=(-0.2, 0, 0),
+            t0=0.95 if shot == 's01' else 0.0)
     ah = A.bone_world(H['arjun'], _bones('human', 'head'))
     A.puffs(O['breath_h'], t, (ah[0] + math.cos(math.radians(hs_a['h'])) * 0.2, ah[1] + math.sin(math.radians(hs_a['h'])) * 0.2, ah[2] - 0.1),
             shot in ('s18', 's20b', 's24b', 's25', 's27'), rise=0.12, spread=0.08, life=1.6)
@@ -858,6 +882,7 @@ def apply(shot, t):
     fm = O['F_bear']['root'].matrix_world                # the bear's FACE frame (the head turns away from the body heading)
     P['bear_face'] = tuple(fm.translation); P['bear_face_fw'] = tuple(fm.col[0][:3])
     P['bear_snout'] = bear_snout()
+    P['bear_nose'] = tuple(O['F_bear']['parts']['nose'].matrix_world.translation)
     FP = O['F_bear']['parts']; fc = fm.translation      # the near (upper) eye and its outward direction
     ey = max((FP['eyeL'], FP['eyeR']), key=lambda o: o.matrix_world.translation.z)
     P['bear_eye'] = tuple(ey.matrix_world.translation); P['bear_eye_out'] = tuple((ey.matrix_world.translation - fc).normalized())
