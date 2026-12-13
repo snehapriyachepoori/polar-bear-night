@@ -36,11 +36,16 @@ def keep_near(c, R=10.0):                               # only what is near the 
     for o in bpy.data.objects:
         if o.type in ('MESH', 'CURVE', 'LIGHT') and o.type != 'LIGHT' and (o.matrix_world.translation - c).length > R:
             o.hide_render = True
-for nm, shot, t in HEADS:
+ONLY = os.environ.get('SHEET_HEADS')
+for nm, shot, t in [h for h in HEADS if not ONLY or h[0] in ONLY.split(',')]:
     for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
     AN.apply(shot, t); hide_far(); bpy.context.view_layer.update()
     F = O['F_' + nm]; c = F['root'].matrix_world.translation.copy(); r = F['r']
     keep_near(c); print('HEAD', nm, flush=True)
+    for other, root in O['humans'].items():            # a neighbour's parka filled meera's side tile: hide the others
+        if other != nm:
+            for o in root.children_recursive: o.hide_render = True
+    if 'nose' in F['parts']: c = c.lerp(F['parts']['nose'].matrix_world.translation, 0.5)   # frame the face, not the skull
     if 'nose' in F['parts']:
         f = F['parts']['nose'].matrix_world.translation - c
     else:
@@ -60,6 +65,7 @@ for i, (lab, tiles) in enumerate(rows):
     dr.text((6, 24 + i * TS + TS // 2), lab, fill=(0, 0, 0))
     for j, im in enumerate(tiles): sheet.paste(im, (110 + j * TS, 24 + i * TS))
 sheet.save(os.path.join(OUT, 'face_sheet.jpg'), quality=88); print('FACES done', flush=True)
+if os.environ.get('SHEET_FACES_ONLY'): sys.exit(0)
 
 for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
 # ------------------------------------------------------------------ props

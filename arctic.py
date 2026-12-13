@@ -538,6 +538,8 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
         p = sphere(f'{name}_pup{tag}', r * pr * es, (r * 0.97, s * r * 0.36, r * 0.12), black, fr, (0.4, 1, 1), 14); P['pup' + tag] = p
         P['hl' + tag] = sphere(f'{name}_hl{tag}', r * (0.05 if mouths else 0.075) * es, (r * 1.02, s * r * 0.31, r * 0.19), emit_mat('face_hl_pure', (1, 1, 1)), fr, (0.5, 1, 1), 8)
         P['lid' + tag] = sphere(f'{name}_lid{tag}', r * 0.32 * es, (r * 0.81, s * r * 0.36, r * 0.12), skin_m, fr, (0.6, 0.95, 1.2), 20)
+        R_ = r * 0.32 * es                              # closed eye: a dark stroke across the lid (joy_closed, sleepy, blinks)
+        P['shut' + tag] = sphere(f'{name}_shut{tag}', R_, (R_ * 1.0, 0, -R_ * 0.15), brow_m, P['lid' + tag], (0.14, 0.9, 0.16), 12)
         bt = 1.0 if mouths else 1.3                     # animals: a dark brow stroke right over the eye
         b = box(f'{name}_brow{tag}', (r * 0.06 * bt, r * 0.34 * es, r * 0.07 * bt), (r * 0.92, s * r * 0.36, r * 0.52), brow_m, fr); b['s'] = s
         P['brow' + tag] = b
@@ -713,6 +715,7 @@ def face(F, t, keys, seed=0, talk=None):
         lid.hide_render = eye > 0.97
         lid.scale = (0.6, 0.95, max(0.05, 1.2 * (1 - eye)))
         lid.delta_location = (0, 0, r * 0.32 * 1.2 * eye * F.get('es', 1.0))
+        if 'shut' + tag in P: P['shut' + tag].hide_render = eye >= 0.15
         s = e['pupil']; pup = P['pup' + tag]
         pup.scale = (0.4, s, s)
         pup.hide_render = P['hl' + tag].hide_render = eye < 0.15
