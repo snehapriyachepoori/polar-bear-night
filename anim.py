@@ -515,7 +515,7 @@ def cam_spec(shot, t, P):
         if t < 52.4: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 1.2), (SH[0] - 7.0, SH[1] - 7.0, 5.0), _u(t, 50.0, 52.4))
         else: loc = _lerp3((SH[0] - 7.0, SH[1] - 7.0, 5.0), (SH[0] - 5.6, SH[1] - 2.6, 0.5), _u(t, 52.4, 53.4))
         return loc, (SH[0] - 1.4, SH[1] - 0.2, 0.9), 24
-    if shot == 's23': return (SH[0] - 1.3, SH[1] + A.lerp(5.6, 5.0, u), 1.2), (SH[0] - 1.3, SH[1], 0.75), 24   # dome + trench
+    if shot == 's23': return (SH[0] - 1.7, SH[1] + A.lerp(5.9, 5.3, u), 1.2), (SH[0] - 1.7, SH[1], 0.75), 24   # dome + trench
     if shot == 's24a': return (TRENCH_OUT[0] - 2.2, TRENCH_OUT[1] - 2.8, 2.3), (ar[0] + 0.3, ar[1], 0.5), 35
     if shot == 's24b':
         f = ahead((ah[0], ah[1]), P['arjun_h'], A.lerp(1.15, 0.95, u))
@@ -524,7 +524,7 @@ def cam_spec(shot, t, P):
     if shot == 's26':
         # low, behind and beside the galloping bear: the bear big in front, Arjun running away ahead of it (both in frame)
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        return (bx - ux * 3.2 - uy * 1.3, by - uy * 3.2 + ux * 1.3, 0.8), (ar[0], ar[1], 0.9), 50
+        return (bx - ux * 4.5 - uy * 0.7, by - uy * 4.5 + ux * 0.7, 1.7), (ar[0], ar[1], 0.6), 35
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -541,16 +541,17 @@ def cam_spec(shot, t, P):
     if shot == 's30':
         # behind-beside them on the ridge: the three in the foreground, the bear tiny far below at its hole
         ang = math.radians(H_BEAR_FROM_WATCH + 160 + 8 * u)
-        c = (WATCH[0] + 4.8 * math.cos(ang), WATCH[1] + 4.8 * math.sin(ang), 1.9)
+        c = (WATCH[0] + 3.6 * math.cos(ang), WATCH[1] + 3.6 * math.sin(ang), 3.1)   # high enough to clear the ridge blocks
         return c, _lerp3((WATCH[0], WATCH[1], 1.0), (HOLE2[0], HOLE2[1], 0.0), 0.12), 28
     if shot == 's31': return _lerp3((82.4, -45.02, 30.0), (82.4, -45.02, 70.0), u), (82.4, -45.0, 0.0), 18
     if shot == 's32':
         return (ar[0] + CAM_DIR[0] * A.lerp(3.6, 3.0, u), ar[1] + CAM_DIR[1] * A.lerp(3.6, 3.0, u), 1.25), (ar[0], ar[1], 1.0), 35
     if shot == 's33':
         k = _u(t, 87.2, 88.2)
-        lx, ly = -CAM_DIR[1] * 0.45, CAM_DIR[0] * 0.45      # a little to his side: the far bear shows beside him, not behind him
-        tgt = _lerp3((ah[0], ah[1], ah[2] - 0.1), (bh[0], bh[1], bh[2]), k * 0.12)
-        return (ar[0] + CAM_DIR[0] * 1.9 + lx, ar[1] + CAM_DIR[1] * 1.9 + ly, 1.45), tgt, 50
+        lx, ly = -CAM_DIR[1], CAM_DIR[0]                    # a little to his side: the far bear shows beside him, not behind him
+        a0 = (ah[0] - lx * 0.18, ah[1] - ly * 0.18, ah[2] - 0.2)   # framed toward his pointing hand (screen left)
+        tgt = _lerp3(a0, (bh[0], bh[1], bh[2]), k * 0.06)
+        return (ar[0] + CAM_DIR[0] * 2.1 + lx * 0.32, ar[1] + CAM_DIR[1] * 2.1 + ly * 0.32, 1.45), tgt, 38
     return (0, -10, 2), (0, 0, 0), 35
 
 
