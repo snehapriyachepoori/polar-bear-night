@@ -130,7 +130,6 @@ def build():
         o_ = N.hollow_tube(nm_, 0.5, 0.36, 5.0, (0, 0, 0), hm, rot=(0, math.radians(90), 0), parent=hair)
         o_.data.materials.append(hin); o_.data.materials.append(hrim)
         sd_ = o_.modifiers['wall']; sd_.material_offset = 1; sd_.material_offset_rim = 2
-        T.ink(o_, 0.012)
     S.cut_open(O['hair_cut'], SKY_HAIR, normal=(0, -1, 0), cap_col=(0.85, 0.93, 1.0))   # camera side cut away: it is HOLLOW
     O['hair'] = hair
     S.sky_stage('sky_skin', SKY_SKIN, radius=9)
