@@ -207,9 +207,9 @@ def bear_state(t):
     elif 68.9 <= t < 69.3: head = [(68.9, (18, 0)), (69.0, (30, -15)), (69.3, (5, 0))]          # flinch at the red burst
     st['head'] = head
     jaw = [(23.2, 0), (23.45, 32), (23.75, 32), (24.0, 0)] if 23.2 <= t < 24.0 else []
-    if t < 5.12: jaw = [(-10.0, -24), (5.12, -24)]                                           # belly wait: mouth shut, staring
+    if t < 5.12: jaw = [(-10.0, -34), (5.12, -34)]                                           # belly wait: mouth shut, staring
     if 15.7 <= t < 21.0: jaw = [(t, 20 + 9 * math.sin(math.tau * 1.6 * t))]                   # panting after the charge
-    elif 29.4 <= t < 31.4: jaw = [(29.4, 0), (29.6, -24), (31.2, -24), (31.4, 0)]           # Idle hangs the jaw open: closed (no fangs)
+    elif 29.4 <= t < 31.4: jaw = [(29.4, 0), (29.6, -34), (31.2, -34), (31.4, 0)]           # Idle hangs the jaw open: closed (no fangs)
     elif t >= 87.0: jaw = [(87.0, 0), (87.3, -32), (99.0, -32)]                                          # the ending: calm, mouth closed
     st['jaw'] = jaw
     ears = []
