@@ -97,7 +97,10 @@ for k, (lab, src) in enumerate(PROPS):
     for n in cp.values(): n.hide_render = True
 AN.apply('s32', 85.0); hide_far(); bpy.context.view_layer.update(); cam32 = sc.camera.matrix_world.translation.copy()   # the 5 rule icons, shot in place (popped, facing the camera)
 for i, c in enumerate(sorted(O['rules'].children, key=lambda o: o.name)):
-    ctr = c.matrix_world.translation.copy(); n = (cam32 - ctr).normalized()   # the cards face the s32 camera
+    ms = [o for o in c.children_recursive if o.type == 'MESH' and not o.hide_render]
+    ps = [o.matrix_world @ Vector(b) for o in ms for b in o.bound_box] or [c.matrix_world.translation]
+    ctr = sum(ps, Vector()) / len(ps); n = (cam32 - ctr).normalized()   # the card's own centre, seen from the s32 camera
+    print('ICON', i, c.name, tuple(round(x, 2) for x in ctr), len(ms), flush=True)
     im = shoot(os.path.join(TMP, 'i.png'), ctr + n * 1.1 + Vector((0, 0, 0.1)), ctr, 50, (300, 300))
     ImageDraw.Draw(im).text((6, 6), f'rule icon {i + 1}', fill=(0, 0, 0)); tiles.append(im)
 cols = 5; sheet = Image.new('RGB', (300 * cols, 300 * math.ceil(len(tiles) / cols)), (255, 255, 255))

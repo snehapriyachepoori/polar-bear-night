@@ -166,21 +166,14 @@ def build():
         sl = A.sled(f'sled{i}', (CAMP[0] - 3 + i * 1.6, CAMP[1] - 3.5, 0))
         O['sleds'] += list(sl.children_recursive)
     O['frost'] = A.frost_build('frost', humans['arjun'], tuple(R['human']['bones']['hand_r']))
-    O['phone'] = A.box('phone', (0.02, 0.07, 0.14), (0, 0, 0), T.toon('phone', (0.1, 0.1, 0.12)))
+    O['phone'] = A.phone_prop('phone')                  # bright screen + camera bump: reads as a phone either way round
     _attach(A, O['phone'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.08, 0.02))
-    def flare_gun(name):                               # orange pistol: body + barrel + grip, ink outline
-        g = A.box(name, (0.06, 0.2, 0.08), (0, 0, 0), T.toon('flaregun', (0.95, 0.55, 0.16)))
-        A.cyl(name + '_barrel', 0.035, 0.12, (0, 0.14, 0.0), T.toon('flaregun', (0.95, 0.55, 0.16)), g, (math.radians(90), 0, 0), 16)
-        A.box(name + '_grip', (0.05, 0.06, 0.12), (0, -0.07, -0.08), T.toon('flaregun_grip', (0.15, 0.2, 0.3)), g)
-        for o in [g] + list(g.children): T.ink(o, 0.004)
-        return g
+    flare_gun = A.flare_pistol                         # a real orange flare gun (fat barrel, red cartridge, grip, guard)
     O['flaregun'] = flare_gun('flaregun')
     _attach(A, O['flaregun'], humans['arjun'], R['human']['bones']['hand_r'], (0, 0.1, 0.03))
     O['flaregun_sam'] = flare_gun('flaregun_sam')       # s30: Sam packs the flare gun away
     _attach(A, O['flaregun_sam'], humans['sam'], R['human']['bones']['hand_r'], (0, 0.1, 0.03))
-    O['bag'] = A.box('bag', (0.42, 0.3, 0.3), (0, 0, -50), T.toon('bag', (0.15, 0.2, 0.3)))
-    A.box('bag_flap', (0.44, 0.32, 0.06), (0, 0, 0.16), T.toon('bag_flap', (0.95, 0.55, 0.16)), O['bag'])
-    for o in [O['bag']] + list(O['bag'].children): T.ink(o, 0.005)
+    O['bag'] = A.duffel('bag', (0, 0, -50))             # a duffel bag, not a box
     # Meera's notebook, held OPEN: mustard covers, white pages on both faces, a dark spine (reads whichever side faces us)
     O['notebook'] = A.box('notebook', (0.02, 0.34, 0.24), (0, 0, 0), T.toon('notebook', (0.95, 0.76, 0.19)))
     for sg in (1, -1):
@@ -189,6 +182,12 @@ def build():
             A.box(f'notebook_line{sg}{k}', (0.004, 0.11, 0.008), (sg * 0.015, 0.08, 0.05 - k * 0.045), T.toon('ink_line', (0.2, 0.25, 0.35)), O['notebook'])
         A.box(f'notebook_spine{sg}', (0.005, 0.012, 0.22), (sg * 0.014, 0, 0), T.toon('ink_line', (0.2, 0.25, 0.35)), O['notebook'])
     T.ink(O['notebook'], 0.004)
+    for k in range(7):                                  # spiral rings along the spine + a pencil: unmistakably a notebook
+        A.torus(f'notebook_ring{k}', 0.014, 0.0028, (0, 0.0, -0.09 + k * 0.03), T.toon('ring_steel', (0.7, 0.72, 0.78)), O['notebook'], rot=(0, 0, 0), seg=12, seg2=5)
+    pen = A.cyl('notebook_pencil', 0.007, 0.2, (0.02, 0.06, -0.02), T.toon('pencil', (1.0, 0.8, 0.15)), O['notebook'], (math.radians(90), 0, math.radians(20)), 8)
+    A.cyl('notebook_pencil_tip', 0.007, 0.025, (0, 0, 0.112), T.toon('pencil_wood', (0.95, 0.78, 0.55)), pen, (0, 0, 0), 8, r2=0.0)
+    A.cyl('notebook_pencil_eraser', 0.0072, 0.02, (0, 0, -0.108), T.toon('eraser', (0.95, 0.5, 0.6)), pen, (0, 0, 0), 8)
+    T.ink(pen, 0.003)
     _attach(A, O['notebook'], humans['meera'], R['human']['bones']['hand_l'], (0, 0.12, 0.04))
     O['bino'] = A.icon_prop('bino', 'binoculars', s=0.48, card=False)   # x1.6: reads at phone size
     _attach(A, O['bino'], humans['arjun'], R['human']['bones']['hand_l'], (0, 0.08, 0.05))

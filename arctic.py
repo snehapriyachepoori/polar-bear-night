@@ -1232,6 +1232,70 @@ def food_box(name, loc):
     T.ink(box(name + '_b', (0.6, 0.4, 0.35), (0, 0, 0.175), T.toon('foodbox', PAL['teal']), g), 0.006)
     T.ink(box(name + '_lid', (0.63, 0.43, 0.06), (0, 0, 0.375), T.toon('foodlid', (0.97, 0.97, 0.96)), g), 0.006)
     for sg in (1, -1): T.ink(box(f'{name}_h{sg}', (0.04, 0.16, 0.04), (sg * 0.32, 0, 0.3), T.toon('stove_leg', PAL['navy']), g), 0.004)
+    for sg, rz in ((-1, 0), (1, 180)):                    # FOOD painted on both long sides: you know what it is at a glance
+        T.ink(box(f'{name}_panel{sg}', (0.44, 0.006, 0.17), (0, sg * 0.203, 0.18), emit_mat('food_panel', (0.99, 0.98, 0.95)), g), 0.003)
+        label(f'{name}_word{sg}', 'FOOD', 0.12, (0, sg * 0.208, 0.18), (90, 0, rz), (0.86, 0.12, 0.1), g)
+    return g
+
+
+def label(name, text, size, loc, rot_deg, col, parent=None, emit=False):
+    """Bold painted words on a prop (FOOD on the cooler): readable at a glance. rot (90,0,0) faces -Y."""
+    import os
+    cu = bpy.data.curves.new(name, 'FONT'); cu.body = text; cu.size = size; cu.extrude = size * 0.02
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'Poppins-Bold.ttf')
+    if os.path.exists(f): cu.font = bpy.data.fonts.load(f, check_existing=True)
+    o = _link(bpy.data.objects.new(name, cu)); o.parent = parent; o.location = loc
+    o.rotation_euler = tuple(math.radians(a) for a in rot_deg)
+    cu.materials.append(emit_mat(name + '_m', col, 1.0) if emit else T.toon(name + '_m', col, shade=0.85))
+    T.noink(o); o.visible_shadow = False; return o
+
+
+def flare_pistol(name, s=1.25):
+    """A real orange FLARE GUN: fat short barrel with a black muzzle and the red cartridge inside, a hump body,
+    black angled grip, trigger guard + trigger, hammer. Barrel along local +Y (as held)."""
+    org = T.toon('flaregun', (0.98, 0.45, 0.08)); blk = T.toon('flaregun_grip', (0.08, 0.08, 0.1))
+    red = T.toon('flare_cart', (0.85, 0.08, 0.1))
+    g = box(name, (0.07 * s, 0.13 * s, 0.085 * s), (0, 0, 0), org)                                  # receiver
+    cyl(name + '_barrel', 0.046 * s, 0.2 * s, (0, 0.13 * s, 0.012 * s), org, g, (math.radians(90), 0, 0), 20)
+    torus(name + '_muzzle', 0.046 * s, 0.011 * s, (0, 0.232 * s, 0.012 * s), blk, g, rot=(math.radians(90), 0, 0), seg=20, seg2=8)
+    cyl(name + '_bore', 0.032 * s, 0.01 * s, (0, 0.226 * s, 0.012 * s), red, g, (math.radians(90), 0, 0), 16)   # the cartridge
+    gp = box(name + '_grip', (0.058 * s, 0.065 * s, 0.15 * s), (0, -0.055 * s, -0.095 * s), blk, g); gp.rotation_euler = (math.radians(-18), 0, 0)
+    torus(name + '_guard', 0.034 * s, 0.007 * s, (0, 0.005 * s, -0.06 * s), blk, g, rot=(0, math.radians(90), 0), seg=16, seg2=6)
+    box(name + '_trig', (0.012 * s, 0.012 * s, 0.035 * s), (0, 0.0, -0.055 * s), blk, g)
+    box(name + '_hammer', (0.02 * s, 0.03 * s, 0.03 * s), (0, -0.07 * s, 0.05 * s), blk, g)
+    for o in [g] + list(g.children):
+        if o.name.endswith(('_bore', '_trig')): continue
+        T.ink(o, 0.004)
+    return g
+
+
+def phone_prop(name):
+    """Smartphone: dark rounded case, a BRIGHT screen on the front (sky + app icons) and a camera bump with two
+    lenses on the back, so it reads from either side. Thin along local X, tall along Z."""
+    case = T.toon('phone', (0.12, 0.13, 0.2))
+    g = box(name, (0.014, 0.078, 0.155), (0, 0, 0), case)
+    bv = g.modifiers.new('round', 'BEVEL'); bv.width = 0.01; bv.segments = 4
+    scr = box(name + '_screen', (0.002, 0.068, 0.138), (0.0075, 0, 0), emit_mat('phone_screen', (0.45, 0.78, 1.0), 1.4), g)
+    for k, c in enumerate(((1.0, 0.45, 0.3), (0.3, 0.85, 0.5), (1.0, 0.8, 0.2), (0.85, 0.4, 0.95))):   # 4 app icons
+        box(f'{name}_app{k}', (0.002, 0.014, 0.014), (0.0088, -0.018 + 0.024 * (k % 2), 0.035 - 0.024 * (k // 2)), emit_mat(f'phone_app{k}', c, 1.2), g)
+    bump = box(name + '_bump', (0.004, 0.032, 0.032), (-0.009, 0.016, 0.05), T.toon('phone_bump', (0.05, 0.05, 0.06)), g)
+    for k, dz in enumerate((0.008, -0.008)):
+        cyl(f'{name}_lens{k}', 0.006, 0.004, (-0.0115, 0.016, 0.05 + dz), T.toon('phone_lens', (0.25, 0.45, 0.75)), g, (0, math.radians(90), 0), 12)
+    T.ink(g, 0.003); T.noink(scr)
+    return g
+
+
+def duffel(name, loc=(0, 0, 0)):
+    """A navy DUFFEL BAG (not a box): rounded body, orange zip along the top, two black carry handles, a side pocket."""
+    nav = T.toon('bag', (0.13, 0.2, 0.36)); org = T.toon('bag_flap', (0.98, 0.5, 0.12)); blk = T.toon('bag_strap', (0.08, 0.08, 0.1))
+    g = cyl(name, 0.15, 0.4, loc, nav, None, (0, math.radians(90), 0), 24)
+    for sg in (1, -1): sphere(f'{name}_end{sg}', 0.15, (0, 0, sg * 0.2), nav, g, (1, 1, 0.45), 16)       # rounded ends (local Z = bag axis)
+    box(name + '_zip', (0.025, 0.02, 0.38), (-0.148, 0, 0), org, g)                                       # along the top
+    for sg in (1, -1):
+        torus(f'{name}_handle{sg}', 0.07, 0.012, (-0.15, 0, sg * 0.08), blk, g, rot=(0, 0, 0), seg=20, seg2=6)
+    box(name + '_pocket', (0.12, 0.012, 0.16), (0.02, -0.152, 0), org, g)
+    for o in [g] + list(g.children): T.ink(o, 0.005)
     return g
 
 
@@ -1305,10 +1369,11 @@ def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
     g = empty(name, loc, parent); d = -0.03                     # symbol just in front of the card (-Y)
     def ik(o, w=0.004): T.ink(o, w); return o
     if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), emit_mat('i_card_white', (1, 1, 1)), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
-    if kind == 'food':                                          # the hard food box: grey box, yellow lid, black latch
+    if kind == 'food':                                          # the teal food cooler, white lid, FOOD written on it
         ik(box(name + '_a', (s * 0.95, s * 0.2, s * 0.55), (0, d, -s * 0.1), T.toon('foodbox', PAL['teal']), g))
         ik(box(name + '_b', (s * 1.0, s * 0.22, s * 0.16), (0, d - 0.005, s * 0.25), T.toon('foodlid', (0.97, 0.97, 0.96)), g))
-        box(name + '_c', (s * 0.14, s * 0.05, s * 0.14), (0, d - s * 0.12, s * 0.08), T.toon('i_latch', (0.1, 0.1, 0.12)), g)
+        box(name + '_p', (s * 0.78, s * 0.02, s * 0.26), (0, d - s * 0.11, -s * 0.1), emit_mat('food_panel', (0.99, 0.98, 0.95)), g)
+        label(name + '_w', 'FOOD', s * 0.2, (0, d - s * 0.125, -s * 0.1), (90, 0, 0), (0.86, 0.12, 0.1), g)
     elif kind == 'layers':                                      # 3 stacked parka bands: shell, fleece, base layer
         for i, c in enumerate(((0.88, 0.22, 0.20), (0.95, 0.80, 0.30), (0.95, 0.95, 0.95))):
             ik(box(f'{name}_{i}', (s * (1.1 - 0.12 * i), s * 0.2, s * 0.26), (0, d - 0.01 * i, s * (0.3 - 0.3 * i)), T.toon(f'i_l{i}', c), g))
@@ -1317,9 +1382,15 @@ def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
         T.noink(dome)
         ik(sphere(name + '_door', s * 0.18, (0, d - s * 0.2, -s * 0.33), T.toon('i_door', (0.12, 0.16, 0.3)), g, seg=12, scale=(1, 0.3, 1.1)))
         ik(box(name + '_base', (s * 1.3, s * 0.2, s * 0.06), (0, d, -s * 0.5), T.toon('i_snow', (0.75, 0.86, 0.98)), g))
-    elif kind == 'flare':                                       # red flare stick + orange flame
-        ik(cyl(name + '_a', s * 0.13, s * 0.85, (0, d, -s * 0.15), T.toon('flaregun', (0.95, 0.55, 0.16)), g, seg=12))
-        T.noink(cyl(name + '_f', s * 0.26, s * 0.5, (0, d - 0.01, s * 0.48), emit_mat('i_flame', (1.0, 0.55, 0.1), 2.5), g, seg=12, r2=0.0))
+    elif kind == 'flare':                                       # a RED flare stick with a bright flame and sparks
+        ik(cyl(name + '_a', s * 0.11, s * 0.7, (0, d, -s * 0.25), T.toon('i_flarestick', (0.88, 0.1, 0.12)), g, seg=12))
+        ik(cyl(name + '_cap', s * 0.12, s * 0.08, (0, d, s * 0.12), T.toon('i_flarecap', (0.1, 0.1, 0.12)), g, seg=12))
+        T.noink(sphere(name + '_f', s * 0.2, (0, d - 0.01, s * 0.32), emit_mat('i_flame', (1.0, 0.55, 0.1), 2.5), g, (1, 0.5, 1.4), 12))
+        T.noink(sphere(name + '_f2', s * 0.11, (0, d - 0.02, s * 0.28), emit_mat('i_flame2', (1.0, 0.92, 0.4), 3.0), g, (1, 0.5, 1.3), 10))
+        for k in range(6):                                      # spark rays around the flame
+            a = math.radians(-75 + k * 30); rr = s * 0.36
+            sk = box(f'{name}_sp{k}', (s * 0.03, s * 0.01, s * 0.12), (rr * math.sin(a), d - 0.02, s * 0.32 + rr * math.cos(a)), emit_mat('i_flame2', (1.0, 0.92, 0.4), 3.0), g)
+            sk.rotation_euler = (0, a, 0); T.noink(sk)
     elif kind == 'binoculars':                                  # two black barrels looking at us + a bridge
         for dx in (-1, 1):
             ik(cyl(f'{name}_{dx}', s * 0.22, s * 0.35, (dx * s * 0.26, d - s * 0.12, 0), T.toon('i_bino', (0.15, 0.15, 0.18)), g, rot=(math.pi / 2, 0, 0), seg=16))

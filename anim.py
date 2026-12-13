@@ -797,11 +797,11 @@ def apply(shot, t):
     O['scarf'].hide_render = not (47.2 <= t < 48.0)      # mask over the mouth only in s20b, then down on the neck
     bpy.context.view_layer.update()                    # the neck ring never covers the mouth: hidden while the head tips forward
     O['scarf_neck'].hide_render = t < 48.0 or O['F_arjun']['root'].matrix_world.col[0].z < -0.17
-    O['phone'].hide_render = not (40.75 <= t < 42.4)
-    for o in [O['flaregun']] + list(O['flaregun'].children): o.hide_render = not (67.3 <= t < 72.0)
+    for o in [O['phone']] + list(O['phone'].children_recursive): o.hide_render = not (40.75 <= t < 42.4)
+    for o in [O['flaregun']] + list(O['flaregun'].children_recursive): o.hide_render = not (67.3 <= t < 72.0)
     for o in [O['flaregun_sam']] + list(O['flaregun_sam'].children): o.hide_render = not (72.0 <= t < 82.0)
     sp = WATCHP['sam']; O['bag'].location = (sp[0] - 0.1, sp[1] + 0.45, 0.15) if 72.0 <= t < 82.0 else (0, 0, -50)
-    for o in [O['notebook']] + list(O['notebook'].children): o.hide_render = not (72.0 <= t < 79.0)
+    for o in [O['notebook']] + list(O['notebook'].children_recursive): o.hide_render = not (72.0 <= t < 79.0)
     tk = A.smooth((t - 42.6) / 0.5) if 42.6 <= t < 46.9 else 0.0       # fingertips turn white
     for o in O['tips']: o.hide_render = tk < 0.05; o.scale = (max(tk, 1e-3),) * 3
     if shot in ('s32', 's33'):                         # the camp sleds intruded at the frame edge there
