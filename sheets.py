@@ -64,7 +64,7 @@ for j, e in enumerate(EX): dr.text((110 + j * TS + 4, 6), e, fill=(0, 0, 0))
 for i, (lab, tiles) in enumerate(rows):
     dr.text((6, 24 + i * TS + TS // 2), lab, fill=(0, 0, 0))
     for j, im in enumerate(tiles): sheet.paste(im, (110 + j * TS, 24 + i * TS))
-sheet.save(os.path.join(OUT, 'face_sheet.jpg'), quality=88); print('FACES done', flush=True)
+if rows: sheet.save(os.path.join(OUT, 'face_sheet.jpg'), quality=88); print('FACES done', flush=True)   # SHEET_HEADS=none: props + lineup only
 if os.environ.get('SHEET_FACES_ONLY'): sys.exit(0)
 
 for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
@@ -85,7 +85,7 @@ for k, (lab, src) in enumerate(PROPS):
     root.matrix_world = Matrix.Translation(pos) @ Matrix.Diagonal((*s_, 1.0))
     bpy.context.view_layer.update()
     for n in cp.values(): n.hide_render = n.name.find('_glow') >= 0
-    if lab.startswith('icon'): root.matrix_world = Matrix.Translation(pos + Vector((0, 0, 0.4))) @ Matrix.Diagonal((*s_, 1.0))
+    if lab.startswith('icon'): root.matrix_world = Matrix.Translation(pos + Vector((0, 0, 0.4)))   # the ring is scaled to ~0 off-shot: unit scale
     bpy.context.view_layer.update()
     ps = [n.matrix_world @ Vector(b) for n in cp.values() if n.type in ('MESH', 'CURVE') for b in n.bound_box]
     lo = Vector([min(p[i] for p in ps) for i in range(3)]); hi = Vector([max(p[i] for p in ps) for i in range(3)])
