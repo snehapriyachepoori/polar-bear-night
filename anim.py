@@ -561,9 +561,9 @@ def cam_spec(shot, t, P):
     if shot == 's29':
         final = ((HOLE2[0] - 0.4, HOLE2[1] + 4.6, 0.8), (HOLE2[0] - 1.0, HOLE2[1], 0.35))
         sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(40)      # low front 3/4 of the real face (L11)
-        cp = Vector((bh[0] + 3.2 * math.cos(a0), bh[1] + 3.2 * math.sin(a0), 0.42))
+        cp = Vector((bh[0] + 3.6 * math.cos(a0), bh[1] + 3.6 * math.sin(a0), 0.42))
         fw_ = (Vector((bh[0], bh[1], 0.42)) - cp).normalized(); rt = fw_.cross(Vector((0, 0, 1)))
-        tg = Vector((bh[0], bh[1], bh[2] + 0.35)) + rt * 0.75                    # head in the left third, sunrise sky above it
+        tg = Vector((bh[0], bh[1], bh[2] + 0.35)) + rt * 0.32                    # head in the left third, sunrise sky above it
         follow = (tuple(cp), tuple(tg))
         k = _u(t, 74.3, 75.2)
         return _lerp3(follow[0], final[0], k), _lerp3(follow[1], final[1], k), 35
@@ -611,12 +611,13 @@ E_MORN = ((1.0, 0.98, 0.90), (0.66, 0.77, 0.95), (0.557, 0.902, 0.941), (0.20, 0
 ENV = [(0.0, E_DAWN), (23.5, E_DAWN), (24.0, E_NIGHT), (57.5, E_NIGHT), (58.5, E_DAWN2), (71.5, E_DAWN2), (72.5, E_MORN), (90.0, E_MORN)]
 
 
-def env_colours(t):
+def env_colours(t, shot=None):
     """sky gradient + snow / ice tint for time t (every set, never one flat colour; shadows a saturated blue)"""
     import toon as T
     flat = lambda v: tuple(x for c in v for x in c)
     sk = A.keys_value(t, [(k, flat(v)) for k, v in SKYG]); T.sky_grad(sk[0:3], sk[3:6], sk[6:9])
     ev = A.keys_value(t, [(k, flat(v)) for k, v in ENV])
+    if shot == 's06': ev = (0.62, 0.78, 0.98) + tuple(ev[3:])         # top view = a map: pale-blue ground, not blank white
     for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6], edge=0.25)   # lit unless in a cast shadow (L4)
     for nm in ('ice', 'ice_block'): T.retint(nm, ev[6:9], ev[9:12])
     T.stars(A.keys_value(t, [(23.6, 0.0), (24.0, 0.9), (57.5, 0.9), (58.2, 0.0)]))
@@ -685,7 +686,7 @@ def apply(shot, t):
     bear = O['bear']; seal = O['seal']; fox = O['fox']; H = O['humans']
 
     # ---------------- sky, night, aurora, tent glow, snowfall
-    A.sky_time(t, SKY); env_colours(t)
+    A.sky_time(t, SKY); env_colours(t, shot)
     night = NIGHT[0] <= t < NIGHT[1]
     A.aurora_wave(O['aurora'], t, on=night)
     O['tent_glow'].hide_render = not night
