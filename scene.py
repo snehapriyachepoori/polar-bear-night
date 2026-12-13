@@ -61,9 +61,13 @@ def build():
         root = N.load_animal(os.path.join(HERE, a['file']), name, height=a['height'], loc=(loc[0], loc[1], 0),
                              face_deg=a.get('face_deg', 0), recolor=a.get('recolor') and {'*': tuple(a['recolor'])})
         root['face_deg'] = a.get('face_deg', 0)
+        if key == 'bear': A.strip_teeth(root)            # no fangs or tooth rows: a cartoon bear (L2)
         white = key in ('bear', 'fox')                  # white fur must stay white in the shade (cool blue shade, not grey-brown)
         A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
-                  shade=0.9 if white else 0.72, tint=(0.80, 0.88, 1.12) if white else (0.92, 0.88, 1.0))   # one cream-white, soft blue-lilac shade
+                  shade=1.0 if key == 'bear' else 0.9 if white else 0.72,
+                  tint=(0.823, 0.899, 1.09) if key == 'bear' else (0.80, 0.88, 1.12) if white else (0.92, 0.88, 1.0),
+                  edge=0.12 if white else 0.32, fill=0.6 if white else 0.0)
+        # bear: cream #F4EEDC lit, light blue #C9D6F0 shade only on the underside / far side (camera-facing = lit, L1)
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
                                     skin=tuple(a['flat'] if not isinstance(a['flat'], dict) else a['flat']['*']),
@@ -82,8 +86,8 @@ def build():
                              face_deg=h.get('face_deg', 0), recolor=None)
         humans[nm] = root; root['face_deg'] = h.get('face_deg', 0)
         A.dress_human(root, PARKA[nm], skin=tuple(h.get('skin', (0.96, 0.78, 0.62))))   # parka, hood + fur ring, mittens, trousers, boots
-        O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0), radius=0.105,   # bigger face in the ring
-                                  skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm))
+        O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0), radius=0.13,   # the face fills the hood opening (L9)
+                                  skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm), eye_scale=1.3)
     O['humans'] = humans
     F = O['F_arjun']; r = F['r']                       # scarf / face mask pulled up in Scene 6 (in face coordinates)
     O['scarf'] = A.sphere('scarf', r * 0.75, (r * 0.55, 0, -r * 0.55), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'], (0.75, 1.15, 0.55), 16)
@@ -116,7 +120,12 @@ def build():
     T.noink(*g.children)
     O['seal_icon'] = A.sphere('seal_icon', 0.45, (0, 0, 0.03), T.toon('sealicon', (0.42, 0.45, 0.50)), seg=12, scale=(1.6, 0.8, 0.12))
     O['smell_lines'] = A.puffs_build('smell_lines', 10, (1.0, 0.6, 0.2), 0.75, 0.18, 5)
-    O['sniff'] = A.puffs_build('sniff', 9, (1.0, 0.62, 0.2), 0.9, 0.03, 9)          # s14a: sniff streaks into the nose
+    sg = A.empty('sniff')                               # s14a: 3 pale wavy scent lines drawn INTO the nose (not orange puffs)
+    sm_ = A.emit_mat('sniff_m', (1.0, 0.97, 0.78), 1.2)
+    for i in range(3):                                  # local +X = toward the nose; a gentle wave, 0.45 m long
+        pts = [(0.45 * j / 24, 0.0, 0.025 * math.sin(j / 24 * math.tau * 1.5 + i)) for j in range(25)]
+        o = A._arc(f'sniff_{i}', pts, 0.006, sm_, sg); T.noink(o); o.visible_shadow = False
+    O['sniff'] = sg
     S.sky_stage('sky_hole', SKY_HOLE, radius=9)
     disc = A.empty('hole_disc', SKY_HOLE)
     A.cyl('hole_disc_ice', 1.6, 0.5, (0, 0, 0), T.toon('ice_disc', (0.86, 0.94, 1.0)), disc, seg=40)

@@ -368,7 +368,42 @@ def look_at_bone(root, t, keys, bone=('head',)):
 def _fm(name, col): return T.toon(name, col, shade=0.85)
 
 
-def flatten(root, col, keep=(), shade=0.72, tint=(0.92, 0.88, 1.0)):
+def strip_teeth(root, x_min=0.90, z_max=0.54, keep=('tongue',)):
+    """Delete the mesh teeth of a ready-made animal (cartoon: no fangs, ever). Teeth are loose parts at the snout tip,
+    low down: every loose island whose box lies past x_min and below z_max (0-1 of the whole model's box, +X forward)
+    goes, unless it is mostly weighted to a 'keep' bone (the tongue). Our own mouth_in + tongue show an open mouth."""
+    import bmesh
+    for o in [c for c in root.children_recursive if c.type == 'MESH']:
+        me = o.data; mw = o.matrix_world
+        if len(me.vertices) < 500: continue
+        P = [mw @ v.co for v in me.vertices]
+        x0 = min(p.x for p in P); x1 = max(p.x for p in P); z0 = min(p.z for p in P); z1 = max(p.z for p in P)
+        gi = {g.index: g.name.lower() for g in o.vertex_groups}
+        bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); seen = set(); kill = []
+        for v in bm.verts:
+            if v.index in seen: continue
+            st = [v]; comp = []; seen.add(v.index)
+            while st:
+                a = st.pop(); comp.append(a)
+                for e in a.link_edges:
+                    b = e.other_vert(a)
+                    if b.index not in seen: seen.add(b.index); st.append(b)
+            if len(comp) > 400: continue
+            lo = min((P[a.index].x - x0) / (x1 - x0) for a in comp); hi = max((P[a.index].z - z0) / (z1 - z0) for a in comp)
+            if lo < x_min or hi > z_max: continue
+            w = {}
+            for a in comp:
+                for g in me.vertices[a.index].groups: w[gi[g.group]] = w.get(gi[g.group], 0) + g.weight
+            top = max(w, key=w.get) if w else ''
+            if any(k in top for k in keep): continue
+            kill += comp
+        if kill:
+            bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(me); me.update()
+            print('strip_teeth', o.name, len(kill), 'verts')
+        bm.free()
+
+
+def flatten(root, col, keep=(), shade=0.72, tint=(0.92, 0.88, 1.0), edge=0.32, fill=0.0):
     """OUR LOOK on a ready-made model: every material (photo textures too) becomes one flat toon colour.
     col = sRGB, or {material-name-substring: sRGB, '*': default}. keep = material substrings left alone."""
     cols = col if isinstance(col, dict) else {'*': col}
@@ -378,7 +413,7 @@ def flatten(root, col, keep=(), shade=0.72, tint=(0.92, 0.88, 1.0)):
             n = (sl.material.name if sl.material else '').lower()
             if any(k.lower() in n for k in keep): continue
             c = next((v for k, v in cols.items() if k != '*' and k.lower() in n), cols.get('*'))
-            if c is not None: sl.material = T.toon(f'{root.name}_flat_{tuple(round(x, 3) for x in c)}', c, shade=shade, shade_tint=tint)
+            if c is not None: sl.material = T.toon(f'{root.name}_flat_{tuple(round(x, 3) for x in c)}', c, shade=shade, shade_tint=tint, edge=edge, fill=fill)
 
 
 SKIN_BONES = ('head', 'neck')
@@ -436,7 +471,7 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
     hb = next((b for b in arm.data.bones if b.name.lower().startswith('head')), None)
     pm = _fm(root.name + '_hood', tuple(x * 0.9 for x in parka)); fm = _fm(root.name + '_fur', fur)
     hood = sphere(root.name + '_hoodshell', r * 1.25, tuple(c - fw * r * 0.45 - up * r * 0.12), pm, None, (1.0, 1.05, 1.12), 24)
-    trim = torus(root.name + '_furring', r * 0.97, r * 0.27, tuple(c + fw * r * 0.58 - up * r * 0.62), fm, rot=(0, math.pi / 2, 0))   # centred on the face (brows..mouth), crown under the hood
+    trim = torus(root.name + '_furring', r * 1.0, r * 0.22, tuple(c + fw * r * 0.58 - up * r * 0.62), fm, rot=(0, math.pi / 2, 0))   # centred on the face (brows..mouth), crown under the hood
     bpy.context.view_layer.update()                    # matrix_world of the new hood/ring must be current before parenting
     for o in (hood, trim):
         mw = o.matrix_world.copy(); o.parent = arm
@@ -804,17 +839,40 @@ def sea_ice(size=400.0, cut=((-6, 6), (-6, 6)), corridor=((-6, 6), (-26, -6)), s
             blk = box(f'ridge{i}_{j}', (R.uniform(1.0, 2.2), R.uniform(0.3, 0.6), s), (x, y, s * 0.3), iceb if j % 2 else snow,
                       rot=(R.uniform(-0.5, 0.5), R.uniform(-0.6, 0.6), R.uniform(0, math.pi)))
             T.ink(blk, 0.01)
-    # far horizon: low ice cliffs and bergs all around so no shot ever sees an edge
+    # far horizon: jagged ice ridges all around (white snow caps on pale-cyan ice), so no shot ever sees an edge
     for i in range(26):
         a = i / 26 * math.tau + R.uniform(-0.05, 0.05); d = size * 0.42
-        hgt = R.uniform(2, 7)
-        bw, bd = R.uniform(14, 28), R.uniform(6, 12)
-        b = box(f'horizon{i}', (bw, bd, hgt), (math.cos(a) * d, math.sin(a) * d, hgt * 0.4), iceb,
-                rot=(0, 0, a + R.uniform(-0.3, 0.3)))
-        b.visible_shadow = False
-        tp = box(f'horizon{i}_top', (bw * 1.01, bd * 1.01, 0.12), (0, 0, hgt / 2), T.toon('snow_top', (0.98, 0.99, 1.0), shade=0.95), b)
-        tp.visible_shadow = False
+        hgt = R.uniform(3, 8)
+        b = jag_ridge(f'horizon{i}', R.uniform(16, 30), R.uniform(5, 10), hgt, R, iceb,
+                      T.toon('snow_top', (0.98, 0.99, 1.0), shade=0.95), loc=(math.cos(a) * d, math.sin(a) * d, 0.0),
+                      rot=(0, 0, a + math.pi / 2 + R.uniform(-0.3, 0.3)))
+        for o in (b, *b.children): o.visible_shadow = False
     return W
+
+
+def jag_ridge(name, w, dpt, hgt, R, side_m, top_m, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """An irregular, jagged ice ridge (not a box): a saw-tooth prism of pale-cyan ice with a white snow cap
+    following its peaks on both long faces. Local X runs along the ridge; base sunk 1 m into the ground."""
+    k = max(5, int(w / 2.2)); prof = []
+    for j in range(k + 1):
+        x = -w / 2 + w * j / k + (R.uniform(-0.6, 0.6) if 0 < j < k else 0.0)
+        z = hgt * (R.uniform(0.7, 1.0) if j % 2 == 0 else R.uniform(0.3, 0.55)) if 0 < j < k else hgt * 0.12
+        prof.append((x, z))
+    bm = bmesh.new()
+    def ring(y, sc): return ([bm.verts.new((-w / 2, y, -1.0))] + [bm.verts.new((x, y, z * sc)) for x, z in prof]
+                             + [bm.verts.new((w / 2, y, -1.0))])
+    fr, bk = ring(-dpt / 2, 1.0), ring(dpt / 2, 0.92)
+    bm.faces.new(fr); bm.faces.new(bk); n = len(fr)
+    for j in range(n): bm.faces.new((fr[j], fr[(j + 1) % n], bk[(j + 1) % n], bk[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh(name, bm, side_m, parent, loc, False); o.rotation_euler = rot
+    for y, sc, nm in ((-dpt / 2 - 0.08, 1.0, 'a'), (dpt / 2 + 0.08, 0.92, 'b')):     # snow caps: the top ~30 % of each peak
+        cb = bmesh.new()
+        top = [cb.verts.new((x, y, z * sc)) for x, z in prof]
+        low = [cb.verts.new((x, y, z * sc - max(0.5, 0.3 * z * sc))) for x, z in reversed(prof)]
+        cb.faces.new(top + low)
+        mesh(f'{name}_cap{nm}', cb, top_m, o, (0, 0, 0), False)
+    return o
 
 
 def sky_time(t, keys, sun=None):
@@ -829,18 +887,49 @@ def sky_time(t, keys, sun=None):
         sun.rotation_euler = Euler((math.radians(90 - el), 0, math.radians(yaw)))
 
 
+def aurora_mat(name, green=(0.235, 1.0, 0.627), fringe=(0.878, 0.298, 1.0), top=(0.18, 0.9, 0.9), strength=2.4):
+    """Aurora curtain: pink/purple fringe at the bottom edge, mostly green, cyan high up, vertical rays,
+    fading out upward (Generated coords: X along the curtain, Z up it)."""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sx.inputs[0])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (*T.lin(fringe), 1); e[1].position = 0.6; e[1].color = (*T.lin(top), 1)
+    g1 = e.new(0.12); g1.color = (*T.lin(green), 1); g2 = e.new(0.4); g2.color = (*T.lin(green), 1)
+    L(sx.outputs['Z'], cr.inputs[0])
+    ar = nt.nodes.new('ShaderNodeValToRGB'); a = ar.color_ramp.elements          # alpha: solid low, fades upward
+    a[0].position = 0.0; a[0].color = (0.85, 0.85, 0.85, 1); a[1].position = 1.0; a[1].color = (0, 0, 0, 1)
+    a2 = a.new(0.3); a2.color = (0.7, 0.7, 0.7, 1); L(sx.outputs['Z'], ar.inputs[0])
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'X'     # vertical rays
+    wv.inputs['Scale'].default_value = 26.0; wv.inputs['Distortion'].default_value = 7.0; wv.inputs['Detail'].default_value = 2.0
+    L(tc.outputs['Generated'], wv.inputs['Vector'])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.4; mr.inputs['To Max'].default_value = 1.0
+    L(wv.outputs['Fac'], mr.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L(ar.outputs['Color'], mul.inputs[0]); L(mr.outputs[0], mul.inputs[1])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = strength; L(cr.outputs['Color'], em.inputs[0])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    L(mul.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); L(mx.outputs[0], out.inputs[0])
+    for k, v in (('blend_method', 'BLEND'), ('surface_render_method', 'BLENDED')):
+        try: setattr(m, k, v)
+        except Exception: pass
+    return m
+
+
 def aurora(name='aurora', center=(0, 120, 30), width=160, n=3, col=(0.235, 1.0, 0.627), col2=(0.18, 0.9, 0.9), col3=(0.878, 0.298, 1.0)):
-    """Three curtain ribbons high in the sky (emissive, see-through at the bottom). aurora_wave() moves them."""
+    """Three wavy aurora CURTAINS high in the sky: tall, rippling bottom edge, green with a pink/purple fringe,
+    vertical rays, fading upward. aurora_wave() folds them over time."""
     g = empty(name, center)
     for i in range(n):
-        bm = bmesh.new(); seg = 60
-        top = []; bot = []
-        seg = 120
+        bm = bmesh.new(); seg = 120; top = []; bot = []
         for j in range(seg + 1):
             x = -width / 2 + width * j / seg
-            bot.append(bm.verts.new((x, i * 14, 0))); top.append(bm.verts.new((x, i * 14, 18 + 6 * i)))
+            zb = 2.5 * math.sin(x * 0.06 + i * 2.1) + 1.2 * math.sin(x * 0.17 + i)
+            zt = 30 + 6 * i + 5 * math.sin(x * 0.035 + i * 1.3)
+            bot.append(bm.verts.new((x, i * 14, zb))); top.append(bm.verts.new((x, i * 14, zt)))
         for j in range(seg): bm.faces.new((bot[j], bot[j + 1], top[j + 1], top[j]))
-        o = mesh(f'{name}{i}', bm, emit_mat(f'{name}_m{i}', (col, col2, col3)[i % 3], 2.2, 0.6), g, smooth_shade=True)
+        o = mesh(f'{name}{i}', bm, aurora_mat(f'{name}_m{i}', green=col if i != 1 else (0.2, 0.95, 0.75), fringe=col3), g, smooth_shade=True)
         T.noink(o); o.visible_shadow = False; o['seed'] = i * 1.7; o['row'] = i * 14.0
     return g
 
@@ -1107,8 +1196,7 @@ def stove(name, loc):
     for i in range(5):                                    # noodle loops at the rim
         a = i * 1.3; torus(f'{name}_nl{i}', 0.035, 0.008, (math.cos(a) * 0.06, math.sin(a) * 0.06, 0.275), noodle, g)
     fk = cyl(name + '_fork', 0.008, 0.22, (0.05, 0.02, 0.33), metal, g, rot=(0.0, 0.45, 0.3), seg=6)
-    lid = cyl(name + '_lid', 0.13, 0.012, (0.32, 0.05, 0.13), pot, g, rot=(0.0, -1.2, 0.0), seg=28)
-    cyl(name + '_lidknob', 0.02, 0.03, (0.0, 0.0, 0.02), navy, lid, seg=8)
+    # (no pot lid: leaned under the pot it read as a grey disc / a foot in s15, L10)
     for o in g.children_recursive:
         if o not in rings and o.type == 'MESH': T.ink(o, 0.004)
     T.noink(*rings)

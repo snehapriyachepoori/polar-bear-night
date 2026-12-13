@@ -97,12 +97,13 @@ def stars(k):
     O['stars'].inputs[1].default_value = k
 
 
-def retint(name, lit, shade):
+def retint(name, lit, shade, edge=None):
     """re-colour a toon material for this frame (snow / ice take the sky's colour: pink dawn, gold morning, blue night)"""
     m = MAT.get(name)
     if not m: return
     ramp = next(n for n in m.node_tree.nodes if n.type == 'VALTORGB'); e = ramp.color_ramp.elements
     e[0].color = (*lin(shade), 1); e[1].color = (*lin(lit), 1)
+    if edge is not None: e[1].position = edge
 
 
 # ------------------------------------------------------------------ materials
@@ -116,8 +117,10 @@ def rich(col):
     return tuple(max(0.0, min(1.0, x * RICH['dark'])) for x in c)
 
 
-def toon(name, col, shade=0.72, shade_tint=(0.92, 0.88, 1.0), grain=0.035):
-    """Flat 2-tone colour: lit side = col, shadow side = col*shade (slightly cool). Paper grain on top."""
+def toon(name, col, shade=0.72, shade_tint=(0.92, 0.88, 1.0), grain=0.035, edge=0.32, fill=0.0):
+    """Flat 2-tone colour: lit side = col, shadow side = col*shade (slightly cool). Paper grain on top.
+    edge = light level below which the shade colour shows; fill > 0 lifts surfaces that face the camera into the lit
+    colour (a cartoon fill light: only the underside and the far side stay in shade, the face is never patchy)."""
     if name in MAT: return MAT[name]
     col = rich(col)
     if RICH['shade'] is not None: shade = min(shade, RICH['shade'])
@@ -129,8 +132,15 @@ def toon(name, col, shade=0.72, shade_tint=(0.92, 0.88, 1.0), grain=0.035):
     e = ramp.color_ramp.elements
     sh = lin(tuple(c * shade * t for c, t in zip(col, shade_tint)))
     e[0].position = 0.0; e[0].color = (*sh, 1)
-    e[1].position = 0.32; e[1].color = (*lin(col), 1)
-    L(s2r.outputs[0], ramp.inputs[0])
+    e[1].position = edge; e[1].color = (*lin(col), 1)
+    if fill > 0:
+        lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+        inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'MULTIPLY_ADD'      # (1 - facing) * fill
+        inv.inputs[1].default_value = -fill; inv.inputs[2].default_value = fill; L(lw.outputs['Facing'], inv.inputs[0])
+        mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'
+        L(s2r.outputs[0], mx.inputs[0]); L(inv.outputs[0], mx.inputs[1]); L(mx.outputs[0], ramp.inputs[0])
+    else:
+        L(s2r.outputs[0], ramp.inputs[0])
     # paper grain: tiny noise multiplies the colour by +-grain
     tc = nt.nodes.new('ShaderNodeTexCoord')
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 1

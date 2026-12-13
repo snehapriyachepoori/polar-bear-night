@@ -453,10 +453,10 @@ def cam_spec(shot, t, P):
         nz, hole = Vector(P['bear_nose']), Vector((HOLE1[0], HOLE1[1], 0.0))
         sn = Vector(P['bear_snout']); f = Vector((sn.x, sn.y, 0)).normalized(); sd = Vector((-f.y, f.x, 0))
         mid = nz.lerp(hole, 0.35)
-        cam = mid + f * 1.9 + sd * 0.85 + Vector((0, 0, 0.62 - mid.z))
+        cam = mid + f * 1.9 + sd * 1.15 + Vector((0, 0, 0.55 - mid.z))     # ~31 deg front 3/4: round, wide head, both ears
         return tuple(cam), tuple(mid + Vector((0, 0, 0.22))), A.lerp(35, 40, A.smooth(u))   # noticeable push-in
     if shot == 's02':                                    # still wide-ish, but the bear >= 30% of the frame height: snow piles read
-        sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(55)   # the real nose direction, 55 deg to its side
+        sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(35)   # front 3/4 of the real nose direction (L3)
         c = ((bh[0] + bx) / 2, (bh[1] + by) / 2, 0.35)                  # face + the snow on its back
         return (bh[0] + 3.0 * math.cos(a0), bh[1] + 3.0 * math.sin(a0), 1.2), c, 24
     if shot == 's03': return (-2.2, -4.6, A.lerp(-0.55, -0.25, u)), (-2.2, 0.0, A.lerp(-0.6, -0.3, u)), 28
@@ -560,8 +560,11 @@ def cam_spec(shot, t, P):
         return (TRENCH_OUT[0] + 6.7, TRENCH_OUT[1] + 1.0, A.lerp(6.5, 6.9, u)), (77.0, -32.3, 0.0), 24
     if shot == 's29':
         final = ((HOLE2[0] - 0.4, HOLE2[1] + 4.6, 0.8), (HOLE2[0] - 1.0, HOLE2[1], 0.35))
-        hr = math.radians(bhd)
-        follow = ((bx + math.cos(hr) * 0.8 - math.sin(hr) * 3.0, by + math.sin(hr) * 0.8 + math.cos(hr) * 3.0, 0.6), (bh[0], bh[1], 0.5))
+        sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(40)      # low front 3/4 of the real face (L11)
+        cp = Vector((bh[0] + 3.2 * math.cos(a0), bh[1] + 3.2 * math.sin(a0), 0.42))
+        fw_ = (Vector((bh[0], bh[1], 0.42)) - cp).normalized(); rt = fw_.cross(Vector((0, 0, 1)))
+        tg = Vector((bh[0], bh[1], bh[2] + 0.35)) + rt * 0.75                    # head in the left third, sunrise sky above it
+        follow = (tuple(cp), tuple(tg))
         k = _u(t, 74.3, 75.2)
         return _lerp3(follow[0], final[0], k), _lerp3(follow[1], final[1], k), 35
     if shot == 's30':
@@ -584,12 +587,12 @@ def cam_spec(shot, t, P):
 
 
 # ================================================================== sky + grades + world switches (pure)
-SKY = [(0.0, (0.95, 0.80, 0.76), 8, -60), (1.6, (0.95, 0.80, 0.76), 8, -60), (2.15, (0.95, 0.80, 0.76), 8, -60),   # the sun
-       (2.2, (0.92, 0.66, 0.58), 5, -62), (2.75, (0.92, 0.66, 0.58), 5, -62), (2.8, (0.80, 0.50, 0.52), 2, -64),      # drops
-       (3.4, (0.80, 0.50, 0.52), 2, -64), (4.6, (0.86, 0.62, 0.62), 3, -64),                                           # at each cut
-       (14.0, (0.86, 0.64, 0.64), 4, -60), (23.5, (0.62, 0.52, 0.66), 2, -60), (24.0, (0.06, 0.10, 0.22), 35, -140),
-       (57.5, (0.06, 0.10, 0.22), 35, -140), (58.5, (0.40, 0.52, 0.75), 12, -100), (71.5, (0.52, 0.62, 0.82), 14, -100),
-       (72.5, (0.99, 0.86, 0.62), 10, -80), (90.0, (1.0, 0.90, 0.70), 14, -80)]
+SKY = [(0.0, (0.95, 0.80, 0.76), 24, -60), (1.6, (0.95, 0.80, 0.76), 24, -60), (2.15, (0.95, 0.80, 0.76), 24, -60),   # the sun
+       (2.2, (0.92, 0.66, 0.58), 20, -62), (2.75, (0.92, 0.66, 0.58), 20, -62), (2.8, (0.80, 0.50, 0.52), 16, -64),      # drops
+       (3.4, (0.80, 0.50, 0.52), 16, -64), (4.6, (0.86, 0.62, 0.62), 20, -64),                                           # at each cut
+       (14.0, (0.86, 0.64, 0.64), 22, -60), (23.5, (0.62, 0.52, 0.66), 14, -60), (24.0, (0.06, 0.10, 0.22), 35, -140),
+       (57.5, (0.06, 0.10, 0.22), 35, -140), (58.5, (0.40, 0.52, 0.75), 22, -100), (71.5, (0.52, 0.62, 0.82), 24, -100),
+       (72.5, (0.99, 0.86, 0.62), 26, -80), (90.0, (1.0, 0.90, 0.70), 30, -80)]   # high enough: short, light shadows (L5)
 PILE = [(1.6, 0.34), (2.17, 0.34), (2.2, 0.67), (2.77, 0.67), (2.8, 1.0), (5.29, 1.0), (5.31, 0.0)]   # 3 clear steps in s02
 # sky gradient (horizon, middle, zenith) and the environment tint it throws on the snow / ice (lit, shade):
 DAWN = ((1.0, 0.541, 0.314), (1.0, 0.369, 0.541), (0.42, 0.294, 0.784))          # #FF8A50 -> #FF5E8A -> #6B4BC8
@@ -601,10 +604,10 @@ DAWN2 = ((1.0, 0.72, 0.55), (0.92, 0.55, 0.70), (0.48, 0.36, 0.82))             
 MORNING = ((1.0, 0.765, 0.302), (1.0, 0.88, 0.62), (0.561, 0.827, 1.0))           # #FFC34D -> #8FD3FF
 SKYG = [(0.0, DAWN), (2.15, DAWN), (2.2, DAWN_B), (2.75, DAWN_B), (2.8, DAWN_C), (3.4, DAWN_C), (4.6, DAWN), (14.0, DAWN),
         (23.5, DUSK), (24.0, NIGHT_SKY), (57.5, NIGHT_SKY), (58.5, DAWN2), (71.5, DAWN2), (72.5, MORNING), (90.0, MORNING)]
-E_DAWN = ((1.0, 0.93, 0.92), (0.435, 0.627, 0.941), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))   # snow lit/shade, ice lit/shade
-E_NIGHT = ((0.62, 0.72, 0.98), (0.227, 0.373, 0.816), (0.30, 0.60, 0.82), (0.12, 0.30, 0.62))
-E_DAWN2 = ((1.0, 0.92, 0.90), (0.47, 0.60, 0.95), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
-E_MORN = ((1.0, 0.97, 0.86), (0.435, 0.627, 0.941), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
+E_DAWN = ((1.0, 0.95, 0.93), (0.66, 0.77, 0.95), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))   # snow lit/shade, ice lit/shade
+E_NIGHT = ((0.863, 0.902, 0.969), (0.30, 0.45, 0.85), (0.30, 0.60, 0.82), (0.12, 0.30, 0.62))   # lit #DCE6F7, blue only in shadow
+E_DAWN2 = ((1.0, 0.94, 0.92), (0.68, 0.74, 0.96), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
+E_MORN = ((1.0, 0.98, 0.90), (0.66, 0.77, 0.95), (0.557, 0.902, 0.941), (0.20, 0.62, 0.78))
 ENV = [(0.0, E_DAWN), (23.5, E_DAWN), (24.0, E_NIGHT), (57.5, E_NIGHT), (58.5, E_DAWN2), (71.5, E_DAWN2), (72.5, E_MORN), (90.0, E_MORN)]
 
 
@@ -614,7 +617,7 @@ def env_colours(t):
     flat = lambda v: tuple(x for c in v for x in c)
     sk = A.keys_value(t, [(k, flat(v)) for k, v in SKYG]); T.sky_grad(sk[0:3], sk[3:6], sk[6:9])
     ev = A.keys_value(t, [(k, flat(v)) for k, v in ENV])
-    for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6])
+    for nm in ('snow', 'snowcap', 'snow_top', 'snowblock', 'trench'): T.retint(nm, ev[0:3], ev[3:6], edge=0.06)   # lit unless in a cast shadow (L4)
     for nm in ('ice', 'ice_block'): T.retint(nm, ev[6:9], ev[9:12])
     T.stars(A.keys_value(t, [(23.6, 0.0), (24.0, 0.9), (57.5, 0.9), (58.2, 0.0)]))
 
@@ -698,6 +701,9 @@ def apply(shot, t):
         bear.location = (bear.location[0] + math.cos(hr) * d, bear.location[1] + math.sin(hr) * d, bear.location[2])
     A.pose_clips(bear, bs['items'])
     A.breath(bear, t, *bs['breath'], bone=_bones('bear', 'chest'))
+    arm_ = bpy.data.objects.get(bear.get('arm', ''))         # cartoon proportion: a rounder, bigger head (L3)
+    for hb in (_bones('bear', 'head') if arm_ else ()):
+        if hb in arm_.pose.bones: arm_.pose.bones[hb].scale = (1.12, 1.12, 1.12)
     ax = R['bear'].get('head_axes', {'pitch': [1, 0, 0], 'yaw': [0, 0, 1]})
     _keys_rot(bear, _bones('bear', 'head'), t, bs['head'], ax['pitch'], ax['yaw'])
     _keys_rot(bear, _bones('bear', 'jaw'), t, bs['jaw'], (0, 0, -1))      # measured: the jaw opens about -Z (X did nothing)
@@ -719,11 +725,13 @@ def apply(shot, t):
     if shot == 's14a' and 29.55 <= t < 30.8:
         bpy.context.view_layer.update()
         nz = FPb['nose'].matrix_world.translation; sn = Vector(bear_snout())
-        for i, p_ in enumerate(sg_.children):
-            u_ = ((t - 29.55) / 0.45 + p_['ph']) % 1.0; lane = (i % 3 - 1) * 0.14
-            side = Vector((-sn.y, sn.x, 0)).normalized()
-            p_.location = nz + sn * (0.75 * (1 - u_) + 0.05) + side * lane * (1 - u_) + Vector((0, 0, 0.04 * (i % 3 - 1) * (1 - u_)))
-            p_.rotation_euler = sn.to_track_quat('X', 'Z').to_euler(); p_.scale = (2.2, 0.45, 0.45)
+        side = Vector((-sn.y, sn.x, 0)).normalized()
+        for i, p_ in enumerate(sg_.children):              # 3 wavy lines fanned out, sliding into the nostrils
+            u_ = ((t - 29.55) / 0.6 + i / 3) % 1.0; lane = (i - 1) * 0.07
+            d_ = (sn * 1.0 + side * (i - 1) * 0.35 + Vector((0, 0, (i - 1) * 0.12))).normalized()   # line axis -> nose
+            start = nz + d_ * (0.62 - 0.4 * u_) + Vector((0, 0, 0.02))
+            p_.location = start; p_.rotation_euler = (-d_).to_track_quat('X', 'Z').to_euler()
+            k_ = max(0.05, 1.0 - u_); p_.scale = (k_, 1, 1)
     for k in ('mouth_in', 'tongue'):
         if k in O['F_bear']['parts']: O['F_bear']['parts'][k].hide_render = not mo
     for nm in ('fox', 'seal'):                                  # their mouths stay closed (lip line only)
