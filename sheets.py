@@ -72,7 +72,6 @@ for o in bpy.data.objects: o.hide_render = SAVED.get(o.name, o.hide_render)
 AN.apply('s30', 78.5)
 PROPS = [('tent', O['tent']), ('stove + pot', O['stove']), ('cooler', O['foodbox']), ('sled', bpy.data.objects['sled0']),
          ('flare gun', O['flaregun']), ('bag', O['bag']), ('notebook', O['notebook']), ('binoculars', O['bino']), ('phone', O['phone'])]
-PROPS += [(f'icon {c.name}', c) for c in sorted(O['rules'].children, key=lambda o: o.name)]
 tiles = []
 for k, (lab, src) in enumerate(PROPS):
     objs = [src] + list(src.children_recursive); cp = {}
@@ -96,6 +95,11 @@ for k, (lab, src) in enumerate(PROPS):
     im = shoot(os.path.join(TMP, 'p.png'), ctr + d * size * 1.7, ctr, 50, (300, 300))
     ImageDraw.Draw(im).text((6, 6), lab, fill=(0, 0, 0)); tiles.append(im)
     for n in cp.values(): n.hide_render = True
+AN.apply('s32', 85.0); hide_far(); bpy.context.view_layer.update()   # the 5 rule icons, shot in place (popped, facing the camera)
+for i, c in enumerate(sorted(O['rules'].children, key=lambda o: o.name)):
+    ctr = c.matrix_world.translation.copy(); n = -c.matrix_world.col[1].xyz.normalized()
+    im = shoot(os.path.join(TMP, 'i.png'), ctr + n * 1.1 + Vector((0, 0, 0.1)), ctr, 50, (300, 300))
+    ImageDraw.Draw(im).text((6, 6), f'rule icon {i + 1}', fill=(0, 0, 0)); tiles.append(im)
 cols = 5; sheet = Image.new('RGB', (300 * cols, 300 * math.ceil(len(tiles) / cols)), (255, 255, 255))
 for i, im in enumerate(tiles): sheet.paste(im, (300 * (i % cols), 300 * (i // cols)))
 sheet.save(os.path.join(OUT, 'prop_sheet.jpg'), quality=88); print('PROPS done', flush=True)

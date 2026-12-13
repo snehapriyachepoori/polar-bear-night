@@ -210,7 +210,7 @@ def bear_state(t):
     if t < 5.12: jaw = [(-10.0, -34), (5.12, -34)]                                           # belly wait: mouth shut, staring
     if 15.7 <= t < 21.0: jaw = [(t, 20 + 9 * math.sin(math.tau * 1.6 * t))]                   # panting after the charge
     elif 29.4 <= t < 31.4: jaw = [(29.4, 0), (29.6, -34), (31.2, -34), (31.4, 0)]           # Idle hangs the jaw open: closed (no fangs)
-    elif t >= 87.0: jaw = [(87.0, 0), (87.3, -32), (99.0, -32)]                                          # the ending: calm, mouth closed
+    elif t >= 87.0: jaw = [(87.0, 0), (87.3, -45), (99.0, -45)]                                          # the ending: calm, mouth closed
     st['jaw'] = jaw
     ears = []
     if 0.5 <= t < 0.95: ears = [(0.55, 0), (0.65, 60), (0.95, 0)]                       # the one ear twitch (big, at 0.6)
@@ -453,7 +453,7 @@ def cam_spec(shot, t, P):
         nz, hole = Vector(P['bear_nose']), Vector((HOLE1[0], HOLE1[1], 0.0))
         sn = Vector(P['bear_snout']); f = Vector((sn.x, sn.y, 0)).normalized(); sd = Vector((-f.y, f.x, 0))
         mid = nz.lerp(hole, 0.35)
-        cam = mid + f * 1.9 + sd * 0.35 + Vector((0, 0, 0.62 - mid.z))
+        cam = mid + f * 1.9 + sd * 0.85 + Vector((0, 0, 0.62 - mid.z))
         return tuple(cam), tuple(mid + Vector((0, 0, 0.22))), A.lerp(35, 40, A.smooth(u))   # noticeable push-in
     if shot == 's02':                                    # still wide-ish, but the bear >= 30% of the frame height: snow piles read
         sn = bear_snout(); a0 = math.atan2(sn[1], sn[0]) + math.radians(55)   # the real nose direction, 55 deg to its side
