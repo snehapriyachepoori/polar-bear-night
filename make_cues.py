@@ -23,19 +23,19 @@ st(17.8, 19.4, 'danger', text='overheating!', x=0.5, y=0.30)
 st(20.0, 21.0, 'label', text='hollow hair', x=0.5, y=0.28)
 st(20.95, 21.12, 'flash', k=0.9)
 st(21.1, 22.4, 'label', text='black skin', x=0.5, y=0.33)
-st(21.4, 22.4, 'tag', text='10 cm', sub='of fat', x=0.72, y=0.56)
+st(21.4, 23.0, 'tag', text='10 cm', sub='of fat', x=0.72, y=0.56)
 # Scene 4
 st(27.0, 29.5, 'tag', text='far away', x=0.5, y=0.24)
 st(27.0, 29.5, 'arrow', pts=[[0.82, 0.5], [0.22, 0.5]], color='white')
 # Scene 5 (rewind 1)
 (p0, r0, r1), (p1, q0, q1) = [(tp, tp + h, tp + h + (tp - back) / sp) for tp, h, back, sp in sorted(REWINDS)]
 st(E['cross1'], p0 + 0.1, 'cross', x=0.5, y=0.45); st(p0, r0, 'pause', x=0.12, y=0.12); st(r0, r1, 'rewind', x=0.12, y=0.12)
-st(37.3, 38.0, 'label', text='cook downwind', x=0.5, y=0.25)
-st(38.1, 38.8, 'label', text='food sealed, far away', x=0.5, y=0.25)
+st(37.0, 38.2, 'label', text='cook downwind', x=0.5, y=0.25)
+st(38.3, 39.6, 'label', text='food sealed, far away', x=0.5, y=0.25)
 st(39.0, 40.0, 'check', x=0.5, y=0.40)
 # Scene 6
 st(42.3, 45.0, 'tag', text='-40 °C', x=0.5, y=0.18)
-st(43.0, 45.0, 'tag', text='~10 min', sub='under 5 in wind', x=0.5, y=0.29)
+st(43.0, 45.0, 'tag', text='5-10 min', sub='under 5 in wind', x=0.5, y=0.29)
 st(43.2, 45.0, 'pain_ring', x=0.5, y=0.52, r=0.10)
 st(45.1, 46.8, 'label', text='you', x=0.70, y=0.30); st(45.1, 46.8, 'label', text='bear', x=0.30, y=0.30)
 st(45.4, 46.8, 'vs', text='shell', text2='fur', x=0.5, y=0.16)
@@ -49,7 +49,7 @@ st(55.0, 58.0, 'label', text='cold trap', x=0.5, y=0.74)
 st(57.0, 58.0, 'check', x=0.5, y=0.40)
 # Scene 8 (rewind 2)
 st(60.2, 61.5, 'tag', text='30 m', x=0.5, y=0.30)
-st(61.8, 63.0, 'tag', text='bear ~40 km/h', sub='you ~20', x=0.5, y=0.22)
+st(61.6, 63.2, 'tag', text='bear ~40 km/h', sub='you ~20', x=0.5, y=0.22)
 st(E['cross2'], p1 + 0.1, 'cross', x=0.5, y=0.45); st(p1, q0, 'pause', x=0.12, y=0.12); st(q0, q1, 'rewind', x=0.12, y=0.12)
 st(65.5, 67.4, 'label', text='never run · stay together', x=0.5, y=0.22)
 st(69.0, 71.0, 'label', text='flare between you and the bear', x=0.5, y=0.22)
@@ -58,7 +58,7 @@ st(70.6, 71.6, 'check', x=0.5, y=0.40)
 st(76.5, 79.0, 'label', text='keep your distance', x=0.5, y=0.24)
 st(77.5, 78.6, 'check', x=0.5, y=0.40)
 st(80.0, 82.0, 'heart', x=0.42, y=0.55, n=3, r=0.05)
-st(85.0, 86.0, 'tag', text='1-3 attacks a year', sub='worldwide', x=0.5, y=0.25)
+st(84.6, 86.1, 'tag', text='only a few attacks', sub='a year, worldwide', x=0.5, y=0.25)
 st(86.2, 90.0, 'label', text='Could YOU survive one night?', x=0.5, y=0.20)
 st(87.4, 90.0, 'heart', x=0.62, y=0.48, n=2, r=0.04)
 
@@ -103,8 +103,8 @@ STYLE = {
     "music_in": 0.0, "music_gain": 1.0,
     "grades": [                                      # toon colours are flat: time of day is graded in post
         {"t": [14.0, 19.4], "mul": [0.97, 0.88, 0.90]}, {"t": [22.4, 24.0], "mul": [0.92, 0.82, 0.88]},
-        {"t": [24.0, 45.0], "mul": [0.42, 0.52, 0.85]}, {"t": [46.8, 58.0], "mul": [0.42, 0.52, 0.85]},
-        {"t": [58.0, 72.0], "mul": [0.72, 0.78, 0.95]}, {"t": [72.0, 90.0], "mul": [1.04, 0.98, 0.90]}],
+        {"t": [24.0, 45.0], "mul": [0.80, 0.86, 1.0], "sat": 1.25}, {"t": [46.8, 58.0], "mul": [0.80, 0.86, 1.0], "sat": 1.25},   # colour pass: night darkens the world, not the colours
+        {"t": [58.0, 72.0], "mul": [0.72, 0.78, 0.95], "sat": 1.15}, {"t": [72.0, 90.0], "mul": [1.04, 0.98, 0.90]}],
 }
 
 if __name__ == '__main__':
