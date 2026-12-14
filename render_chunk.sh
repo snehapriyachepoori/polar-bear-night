@@ -10,6 +10,9 @@ cd "$(dirname "$0")"
 K=$1; T=${2:-20}; SC=${3:-1.0}
 PY=${PY:-/opt/bvenv/bin/python}
 KK=$(printf %02d "$K")
+if ! $PY -c "import bpy" 2>/dev/null; then    # a fresh container has no Blender: stop loudly, never push an empty branch
+  echo "ERROR: $PY cannot import bpy. Set up /opt/bvenv first (see CLOUD_RENDER.md), then re-run." >&2; exit 1
+fi
 FPS=$($PY -c "import timing; print(timing.FPS)")
 N=$($PY -c "import json; s=json.load(open('shots.json')); print(int(round(s[-1][2]*$FPS)))")
 CORES=$(nproc); W=$(( CORES / 2 )); [ "$W" -lt 1 ] && W=1
@@ -32,6 +35,7 @@ EOF
 }
 
 push_frames() {      # commit everything rendered so far to frames-KK and push (retry: 20 sessions push at once)
+  if [ "$(ls frames | wc -l)" -eq 0 ]; then echo "no frames rendered: not pushing" >> render_status_$KK.txt; return 1; fi
   git checkout -q -B frames-$KK
   git add -f frames render_status_$KK.txt
   git commit -qm "frames chunk $KK $1 ($(ls frames | wc -l) images)" || true
