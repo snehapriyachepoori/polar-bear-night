@@ -22,6 +22,7 @@ Check stills rendered in the cloud at half size (720x1280); file names are 60 fp
 | H4 | s26 63.0 camera on the side away from the tent, 2.1 m high | Partly: the tent is now only a corner at the bottom left, the bear and the footprints read; but Arjun is cut by the left edge (only his back half shows). Needs a target shift toward him (not done) |
 | H5a | s01/s02 grey patch by the far eye | PASS: animal lids are flat cream now; at full size the far eye is a clean white oval with a black pupil and no grey patch beside it |
 | H5b | s02 ghost paw in the shadow | NOT fixed: bear fill raised 0.6 to 0.9, the paw still reads as an outline in the blue shadow |
+| Face sheet | All 6 heads at 6f92bc5 | PASS: the three humans have the new face at front and 3/4; animal joy_closed lids are now cream (the grey lid patch from round 6 is gone) |
 | H5c | s33 88.5 blue ice slab | Smaller: horizon ridges at 30% height in s33; a low cyan slab still shows at the right edge |
 
 ## color_check.py (all 33 stills)
