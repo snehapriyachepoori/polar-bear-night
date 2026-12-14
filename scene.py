@@ -66,7 +66,7 @@ def build():
         A.flatten(root, a['flat'] if isinstance(a.get('flat'), dict) else tuple(a['flat']),
                   shade=1.0 if key == 'bear' else 0.9 if white else 0.72,
                   tint=(0.823, 0.899, 1.09) if key == 'bear' else (0.80, 0.88, 1.12) if white else (0.92, 0.88, 1.0),
-                  edge=0.12 if white else 0.32, fill=0.6 if white else 0.0)
+                  edge=0.12 if white else 0.32, fill=(0.9 if key == 'bear' else 0.6) if white else 0.0)   # H5: bear 0.9, the paw in its own shadow read as a ghost outline
         # bear: cream #F4EEDC lit, light blue #C9D6F0 shade only on the underside / far side (camera-facing = lit, L1)
         f = a['face']
         O['F_' + name] = A.face_rig('F_' + name, root, tuple(a['bones']['head']), radius=f['r'], forward=(1, 0, 0),
@@ -85,12 +85,13 @@ def build():
         root = N.load_animal(os.path.join(HERE, h['file']), nm, height=h['height'], loc=(CAMP[0], CAMP[1] + 3, 0),
                              face_deg=h.get('face_deg', 0), recolor=None)
         humans[nm] = root; root['face_deg'] = h.get('face_deg', 0)
-        A.dress_human(root, PARKA[nm], skin=tuple(h.get('skin', (0.96, 0.78, 0.62))))   # parka, hood + fur ring, mittens, trousers, boots
+        A.dress_human(root, PARKA[nm], skin=(0.88, 0.66, 0.50))   # parka, hood + fur ring, mittens, trousers, boots
         O['F_' + nm] = A.face_rig('F_' + nm, root, tuple(h['bones']['head']), forward=(1, 0, 0), radius=0.13,   # the face fills the hood opening (L9)
-                                  skin=tuple(h.get('skin', (0.96, 0.78, 0.62))), body=N.body_mesh(nm), eye_scale=1.3)
+                                  skin=(0.88, 0.66, 0.50), body=N.body_mesh(nm), eye_scale=1.0)   # H1: warm skin disc, eyes ~1/4 face width
     O['humans'] = humans
     F = O['F_arjun']; r = F['r']                       # scarf / face mask pulled up in Scene 6 (in face coordinates)
-    O['scarf'] = A.sphere('scarf', r * 0.75, (r * 0.55, 0, -r * 0.55), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'], (0.75, 1.15, 0.55), 16)
+    dx_ = F['parts']['disc'].location.x + 0.22 * r            # in front of the face disc (H1)
+    O['scarf'] = A.sphere('scarf', r * 0.75, (dx_, 0, -r * 0.55), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'], (0.75, 1.15, 0.55), 16)
     O['scarf_neck'] = A.torus('scarf_neck', r * 1.0, r * 0.26, (r * 0.1, 0, -r * 1.35), T.toon('scarf_m', (0.98, 0.82, 0.2)), F['root'])   # down on the neck
     T.ink(O['scarf_neck'], 0.004)
     O['snow'] = N._snowfall_build(240, __import__('random').Random(5))
@@ -239,7 +240,8 @@ def build():
     # ---------------------------------------------------------------- Scene 10: the 5 rule icons + number
     ring = A.empty('rules', (0, 0, -50))
     for i, kind in enumerate(('food', 'layers', 'house', 'flare', 'binoculars')):
-        A.icon_prop(f'rule{i}', kind, ring, (0, 0, 0), s=0.3)
+        A.icon_prop(f'rule{i}', kind, ring, (0, 0, 0), s=0.3,   # H3: pale yellow #FFF1B8 / pale blue #D6ECFF cards
+                    card_col=(1.0, 0.945, 0.722) if i % 2 == 0 else (0.839, 0.925, 1.0))
     O['rules'] = ring
     M.sign3d('number', '1-3 a year', (0, 0, 0), rot=(90, 0, 0), size=0.45, col=(0.95, 0.85, 0.2))
     return sc

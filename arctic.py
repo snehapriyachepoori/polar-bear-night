@@ -472,6 +472,7 @@ def dress_human(root, parka, skin=(0.96, 0.78, 0.62), mitten=(0.16, 0.16, 0.2), 
     pm = _fm(root.name + '_hood', tuple(x * 0.9 for x in parka)); fm = _fm(root.name + '_fur', fur)
     hood = sphere(root.name + '_hoodshell', r * 1.25, tuple(c - fw * r * 0.45 - up * r * 0.12), pm, None, (1.0, 1.05, 1.12), 24)
     trim = torus(root.name + '_furring', r * 1.0, r * 0.22, tuple(c + fw * r * 0.58 - up * r * 0.62), fm, rot=(0, math.pi / 2, 0))   # centred on the face (brows..mouth), crown under the hood
+    trim['R'] = r * 1.0
     bpy.context.view_layer.update()                    # matrix_world of the new hood/ring must be current before parenting
     for o in (hood, trim):
         mw = o.matrix_world.copy(); o.parent = arm
@@ -512,7 +513,7 @@ def parka_shell(root, body, arm, vp, gname, parka, puff=0.07):
     hs = [sho.z - f * (sho.z - pel.z) for f in (0.32, 0.6, 0.86)] if (sho and pel) else []
     for poly in sm.polygons:
         zs = [W[i].z for i in poly.vertices]; ys = sum(W[i].y for i in poly.vertices) / len(poly.vertices)
-        poly.material_index = 1 if abs(ys - cy) < 0.15 and any(min(zs) <= h <= max(zs) for h in hs) else 0
+        poly.material_index = 0                       # H2: no seam bands (the jagged polygon strips read as torn cloth)
     for p_ in sm.polygons: p_.use_smooth = True
     T.ink(sh, 0.006); T.noink(sh)                     # hull outline only: Freestyle on the shell cost GBs per frame
     if not (hip and knee and pel): return sh
@@ -565,8 +566,12 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     mouth_m = _fm('face_mouth', (0.45, 0.10, 0.14)); sweat_m = _fm('face_sweat', (0.62, 0.86, 1.0))
     disc = (0, math.pi / 2, 0)                          # cylinder axis (local Z) -> forward
     es = eye_scale; F_es = es
+    if not mouths:                                      # H5: animal lids flat in the lit fur colour (a shaded lid read as a grey patch)
+        skin_m = emit_mat(name + '_lidskin', skin)
     if not mouths:                                      # animals: pure white sclera (a toon white shaded lilac), black pupil
         white = emit_mat('face_white_pure', (1, 1, 1)); black = emit_mat('face_black_pure', (0.02, 0.02, 0.03))
+    if mouths:                                          # humans too: a clean white eye (the toon white shaded lilac)
+        white = emit_mat('face_white_pure', (1, 1, 1))
     pr = 0.14 if mouths else 0.15                      # animals: a big black pupil inside a clear white oval
     for s, tag in ((1, 'L'), (-1, 'R')):
         P['eye' + tag] = sphere(f'{name}_eye{tag}', r * 0.30 * es, (r * 0.80, s * r * 0.36, r * 0.12), white, fr, (0.55, 0.92, 1.18), 20)
@@ -597,10 +602,60 @@ def face_rig(name, root, head_bone=('head', 'Head'), radius=None, forward=(1, 0,
     for tag in 'LR': P['eye' + tag].scale.x = eye_depth          # animals: flatter eyes that stay inside the silhouette
     if body is not None: _snap_face(F, body, mw)
     if body is not None and not mouths: _muzzle(F, body, mw, nose)
+    if body is not None and mouths: _human_disc(F, body, mw, root, skin_m, brow_m)
     for o in P.values(): o.visible_shadow = False
     T.noink(P['pale'], P['blushL'], P['blushR'], P['hlL'], P['hlR'])
     arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
     return F
+
+
+def _human_disc(F, body, mw, root, skin_m, brow_m):
+    """H1: the human face is ONE warm skin disc filling the hood opening, in front of the mannequin head (whose
+    scalp triangles read as red hair spikes and whose narrow face read as a brown strip in a white mask).
+    Eyes, brows, blush and mouths are re-placed ON the disc; the cream fur ring sits around its rim; a small
+    dark-brown fringe at the top. Everything is in face-frame coordinates (x forward, y left, z up)."""
+    from mathutils.bvhtree import BVHTree
+    P = F['parts']; r = F['r']; fr = F['root']; es = F.get('es', 1.0); R3 = mw.to_3x3(); fw = (R3 @ Vector((1, 0, 0))).normalized()
+    vs = [body.matrix_world @ v.co for v in body.data.vertices]
+    tree = BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in body.data.polygons])
+    xf = None
+    for y in (-0.5, -0.25, 0, 0.25, 0.5):              # the most forward point of the face (nose) inside the disc
+        for z in (-0.6, -0.3, 0, 0.3, 0.6):
+            hit = tree.ray_cast(mw @ Vector((12 * r, y * r, z * r)), -fw, 24 * r)
+            if hit[0] is not None:
+                x = (mw.inverted() @ hit[0]).x; xf = x if xf is None else max(xf, x)
+    if xf is None: xf = r * 0.9
+    R = 1.05 * r; DX = 0.30 * r; ZS = 1.08; x0 = xf - 0.05 * r
+    disc = sphere(F['name'] + '_disc', R, (x0, 0, 0), skin_m, fr, (DX / R, 1.0, ZS), 32)
+    T.ink(disc, 0.004)
+    P['disc'] = disc
+    def front(y, z):                                   # x of the disc's front surface at (y, z)
+        q = 1 - (y / R) ** 2 - (z / (R * ZS)) ** 2
+        return x0 + DX * math.sqrt(max(0.0, q))
+    for tag, sg in (('L', 1), ('R', -1)):
+        y, z = sg * r * 0.36, r * 0.12
+        ex = front(y, z) - 0.10 * r
+        for k in ('eye', 'lid'): P[k + tag].location = (ex, y, z)
+        fx = ex + r * 0.30 * es * P['eye' + tag].scale.x
+        P['pup' + tag].location = (fx - 0.03 * r, y, z)
+        P['hl' + tag].location = (fx + 0.005 * r, y - sg * 0.05 * r, z + 0.07 * r)
+        b = P['brow' + tag]; b.location = (front(b.location.y, b.location.z) + 0.03 * r, b.location.y, b.location.z)
+        o = P['blush' + tag]; o.location = (front(o.location.y, o.location.z) + 0.012 * r, o.location.y, o.location.z)
+    for k, o in P.items():
+        if k.startswith('m_'): o.location = (front(0.0, o.location.z) + 0.02 * r, 0.0, o.location.z)
+    o = P['sweat']; o.location = (front(o.location.y, o.location.z) + 0.05 * r, o.location.y, o.location.z)
+    hair = _fm(F['name'] + '_hair', (0.30, 0.18, 0.10))       # small dark-brown fringe at the top only
+    fz = r * 0.86
+    fringe = sphere(F['name'] + '_fringe', r * 0.62, (front(0, fz) - 0.02 * r, 0, fz), hair, fr, (0.32, 1.0, 0.36), 24)
+    T.ink(fringe, 0.004); P['fringe'] = fringe
+    ring = bpy.data.objects.get(root.name + '_furring')
+    if ring is not None:                               # cream fur rim AROUND the disc, never across it
+        rh = ring.get('R', None) or max(ring.dimensions) / 2.44
+        k = (R * 1.02) / (rh * 0.78)
+        bpy.context.view_layer.update()
+        ring.parent = fr; ring.parent_type = 'OBJECT'; ring.matrix_parent_inverse = Matrix.Identity(4)
+        ring.location = (x0 + 0.04 * r, 0, 0); ring.rotation_euler = (0, math.pi / 2, 0); ring.scale = (k * ZS, k, k)   # local X = face up after the 90 deg turn
+    bpy.context.view_layer.update()
 
 
 def _snap_face(F, body, mw):
@@ -1363,12 +1418,12 @@ def arrow3d(name, length, col, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), r=0.04
     return g
 
 
-def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True):
+def icon_prop(name, kind, parent=None, loc=(0, 0, 0), s=0.25, card=True, card_col=(1, 1, 1)):
     """Icons for the ending ring of rules (food box, layers, snow house, flare, binoculars). Each sits on a WHITE
     round card with an ink outline; the card lies in the local XZ plane facing -Y (turn -Y to the camera)."""
     g = empty(name, loc, parent); d = -0.03                     # symbol just in front of the card (-Y)
     def ik(o, w=0.004): T.ink(o, w); return o
-    if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), emit_mat('i_card_white', (1, 1, 1)), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
+    if card: ik(cyl(name + '_card', s * 0.85, s * 0.04, (0, 0, 0), emit_mat('i_card_%02x%02x%02x' % tuple(int(255 * c) for c in card_col), card_col), g, rot=(math.pi / 2, 0, 0), seg=32), 0.006)
     if kind == 'food':                                          # the teal food cooler, white lid, FOOD written on it
         ik(box(name + '_a', (s * 0.95, s * 0.2, s * 0.55), (0, d, -s * 0.1), T.toon('foodbox', PAL['teal']), g))
         ik(box(name + '_b', (s * 1.0, s * 0.22, s * 0.16), (0, d - 0.005, s * 0.25), T.toon('foodlid', (0.97, 0.97, 0.96)), g))

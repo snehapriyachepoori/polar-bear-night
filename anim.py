@@ -549,8 +549,9 @@ def cam_spec(shot, t, P):
             return c, (ah[0] + hx * 0.3, ah[1] + hy * 0.3, ah[2] - 0.25), 40
         # part 2 (cut): the chase, long lens on the bear -> him line: him big in front, the galloping bear behind
         dx, dy = ar[0] - bx, ar[1] - by; sep = math.hypot(dx, dy) or 1.0; ux, uy = dx / sep, dy / sep
-        c = (ar[0] + ux * 6.0 + uy * 1.2, ar[1] + uy * 6.0 - ux * 1.2, 1.4)
-        return c, (ar[0] - ux * 6.0, ar[1] - uy * 6.0, 0.9), 60
+        cands = [(ar[0] + ux * 6.0 + sg * uy * 1.6, ar[1] + uy * 6.0 - sg * ux * 1.6) for sg in (1, -1)]
+        cx_, cy_ = max(cands, key=lambda q: math.hypot(q[0] - CAMP[0], q[1] - CAMP[1]))   # H4: the side away from the tent,
+        return (cx_, cy_, 2.1), (ar[0] - ux * 6.0, ar[1] - uy * 6.0, 0.7), 60          # higher: the tent drops out of frame
     if shot == 's27':
         # low behind the bear, long lens: its back in the foreground, the group standing tall and united in front of it
         dx, dy = bx - TRENCH_OUT[0], by - TRENCH_OUT[1]; L = math.hypot(dx, dy) or 1.0
@@ -804,6 +805,8 @@ def apply(shot, t):
     for o in [O['notebook']] + list(O['notebook'].children_recursive): o.hide_render = not (72.0 <= t < 79.0)
     tk = A.smooth((t - 42.6) / 0.5) if 42.6 <= t < 46.9 else 0.0       # fingertips turn white
     for o in O['tips']: o.hide_render = tk < 0.05; o.scale = (max(tk, 1e-3),) * 3
+    for o in O.setdefault('horizon', [b for b in bpy.data.objects if b.name.startswith('horizon') and not (b.parent and b.parent.name.startswith('horizon'))]):
+        o.scale = (1.0, 1.0, 0.3 if shot == 's33' else 1.0)   # H5: the 280 mm rack in s33 blew a ridge up into a huge slab
     if shot in ('s32', 's33'):                         # the camp sleds intruded at the frame edge there
         for o in O['sleds']: o.hide_render = True
     for c in [O['bino']] + list(O['bino'].children_recursive): c.hide_render = not (72.0 <= t < 79.0)
