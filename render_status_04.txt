@@ -6,3 +6,4 @@ chunk 4/20 start Tue Dec 15 14:36:51 UTC 2026 cores=4 ram=15G local_workers=1 fp
 chunk 4 pass 1 done Tue Dec 15 14:37:03 UTC 2026 images=73
 chunk 4/20 start Tue Dec 15 16:37:40 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
 chunk 4 pass 1 done Tue Dec 15 16:37:51 UTC 2026 images=76
+worker 0 pass 2 crashed (try 1) Tue Dec 15 18:34:06 UTC 2026
