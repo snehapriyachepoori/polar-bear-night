@@ -2,3 +2,5 @@ chunk 5/20 start Tue Dec 15 10:34:43 UTC 2026 cores=4 ram=15G local_workers=1 fp
 chunk 5 pass 1 done Tue Dec 15 10:34:54 UTC 2026 images=67
 chunk 5/20 start Tue Dec 15 12:35:48 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
 chunk 5 pass 1 done Tue Dec 15 12:35:58 UTC 2026 images=69
+chunk 5/20 start Tue Dec 15 14:36:39 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
+chunk 5/20 start Tue Dec 15 14:36:45 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
