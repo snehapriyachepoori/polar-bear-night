@@ -1,0 +1,1 @@
+chunk 18/20 start Tue Dec 15 06:59:24 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
