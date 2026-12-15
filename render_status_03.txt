@@ -1,0 +1,4 @@
+f30 worker 3 start Tue Dec 15 16:56:27 UTC 2026 cores=4 ram=15G local_workers=1 scale=0.75 frames=103
+f30 worker 3 start Tue Dec 15 18:59:01 UTC 2026 cores=4 ram=15G local_workers=1 scale=0.75 frames=103
+f30 worker 3 start Tue Dec 15 19:59:37 UTC 2026 cores=4 ram=15G local_workers=1 scale=0.75 frames=103
+f30 worker 3 start Tue Dec 15 21:00:36 UTC 2026 cores=4 ram=15G local_workers=1 scale=0.75 frames=103
