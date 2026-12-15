@@ -9,3 +9,4 @@ chunk 2 pass 1 done Tue Dec 15 16:37:59 UTC 2026 images=164
 worker 0 pass 2 crashed (try 1) Tue Dec 15 18:10:08 UTC 2026
 worker 0 pass 2 crashed (try 2) Tue Dec 15 18:14:20 UTC 2026
 worker 0 pass 2 crashed (try 3) Tue Dec 15 18:32:01 UTC 2026
+chunk 2/20 start Tue Dec 15 18:38:33 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
