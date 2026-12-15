@@ -1,2 +1,28 @@
 chunk 3/20 start Tue Dec 15 10:34:32 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
 chunk 3 pass 1 done Tue Dec 15 10:34:42 UTC 2026 images=82
+worker 0 pass 2 crashed (try 1) Tue Dec 15 10:35:12 UTC 2026
+worker 0 pass 2 crashed (try 2) Tue Dec 15 10:35:24 UTC 2026
+worker 0 pass 2 crashed (try 3) Tue Dec 15 10:35:35 UTC 2026
+worker 0 pass 2 crashed (try 4) Tue Dec 15 10:35:47 UTC 2026
+worker 0 pass 2 crashed (try 5) Tue Dec 15 10:35:58 UTC 2026
+worker 0 pass 2 crashed (try 6) Tue Dec 15 10:36:09 UTC 2026
+worker 0 pass 2 crashed (try 7) Tue Dec 15 10:36:21 UTC 2026
+worker 0 pass 2 crashed (try 8) Tue Dec 15 10:36:32 UTC 2026
+worker 0 pass 2 crashed (try 9) Tue Dec 15 10:36:42 UTC 2026
+worker 0 pass 2 crashed (try 10) Tue Dec 15 10:36:55 UTC 2026
+worker 0 pass 2 crashed (try 11) Tue Dec 15 10:37:07 UTC 2026
+worker 0 pass 2 crashed (try 12) Tue Dec 15 10:37:18 UTC 2026
+worker 0 pass 2 crashed (try 13) Tue Dec 15 10:37:30 UTC 2026
+worker 0 pass 2 crashed (try 14) Tue Dec 15 10:37:40 UTC 2026
+worker 0 pass 2 crashed (try 15) Tue Dec 15 10:37:52 UTC 2026
+worker 0 pass 2 crashed (try 16) Tue Dec 15 10:38:03 UTC 2026
+worker 0 pass 2 crashed (try 17) Tue Dec 15 10:38:14 UTC 2026
+worker 0 pass 2 crashed (try 18) Tue Dec 15 10:38:25 UTC 2026
+worker 0 pass 2 crashed (try 19) Tue Dec 15 10:38:36 UTC 2026
+worker 0 pass 2 crashed (try 20) Tue Dec 15 10:38:46 UTC 2026
+worker 0 pass 2 crashed (try 21) Tue Dec 15 10:38:58 UTC 2026
+worker 0 pass 2 crashed (try 22) Tue Dec 15 10:39:09 UTC 2026
+worker 0 pass 2 crashed (try 23) Tue Dec 15 10:39:19 UTC 2026
+worker 0 pass 2 crashed (try 24) Tue Dec 15 10:39:30 UTC 2026
+chunk 3/20 start Tue Dec 15 12:36:13 UTC 2026 cores=4 ram=15G local_workers=1 fps=60 frames=5400
+chunk 3 pass 1 done Tue Dec 15 12:36:24 UTC 2026 images=82
