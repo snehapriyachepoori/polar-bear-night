@@ -7,7 +7,13 @@ cd "$(dirname "$0")"
 PY=${PY:-/opt/bvenv/bin/python}; command -v $PY >/dev/null || PY=python3
 mkdir -p frames logs final
 git fetch origin
-for b in $(git branch -r | grep -E 'origin/frames-[0-9]+$' | sort); do git checkout "$b" -- frames 2>/dev/null || echo "MISSING $b"; done
+# first wins: full 1440x2560 60 fps frames-NN first, then the 1080x1920 even frames of f30..f34 fill the gaps
+# (post.py uses a neighbouring frame when an odd frame is missing; every even frame exists)
+for pat in 'frames-[0-9]+' 'f30-[0-9]+' 'f31-[0-9]+' 'f32-[0-9]+' 'f33-[0-9]+' 'f34-[0-9]+'; do
+  for b in $(git branch -r | grep -E "origin/$pat\$" | sort); do
+    git ls-tree -r --name-only "$b" frames | while read -r p; do [ -e "$p" ] || git checkout "$b" -- "$p"; done
+  done
+done
 ls frames | wc -l
 $PY post.py > logs/post.log 2>&1; tail -3 logs/post.log
 for m in mix mix_no_music; do
