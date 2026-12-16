@@ -9,7 +9,7 @@ mkdir -p frames logs final
 git fetch origin
 for k in $(seq 0 19); do
   KK=$(printf %02d "$k")
-  git checkout "origin/f30-$KK" -- frames 2>/dev/null; git checkout "origin/f31-$KK" -- frames 2>/dev/null; git checkout "origin/f32-$KK" -- frames || echo "MISSING branch f32-$KK"
+  git checkout "origin/f30-$KK" -- frames 2>/dev/null; git checkout "origin/f31-$KK" -- frames 2>/dev/null; git checkout "origin/f32-$KK" -- frames 2>/dev/null; git checkout "origin/f33-$KK" -- frames 2>/dev/null || true
 done
 for k in $(seq 0 19); do                 # older 60 fps branches fill in what f30 does not have (checkout never overwrites newer: do it first-wins)
   KK=$(printf %02d "$k")
