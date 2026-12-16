@@ -78,7 +78,7 @@ def plan(f):
 def caption_chunks():
     """build mode: 1-2 words per chunk. invent mode: 2-5 word phrases with karaoke highlight."""
     ch = []; cur = []
-    lim = 2 if CAP in ('build', 'center') else 4
+    lim = 2 if CAP in ('build', 'center', 'codebruh') else 4
     for w in WORDS:
         cur.append(w)
         end_sent = w['w'].endswith(('.', '?', '!', ','))
@@ -105,6 +105,11 @@ def draw_caption(im, t):
             on = w['s'] - 0.03 <= t < w['e'] + 0.05
             d.text((x, y), p, font=F, fill=(255, 214, 40) if on else (255, 255, 255), stroke_width=sw, stroke_fill=(18, 16, 20))
             x += wd
+    elif CAP == 'codebruh':       # Code Bruh: white 1-2 words at ~70 % height, thick dark outline
+        txt = ' '.join(clean(w['w']) for w in cur); F = font(W * 0.066); y = H * 0.70; sw = sp(9)
+        bb = d.textbbox((0, 0), txt, font=F, stroke_width=sw)
+        x = (W - (bb[2] - bb[0])) / 2 - bb[0]
+        d.text((x, y), txt, font=F, fill=(255, 255, 255), stroke_width=sw, stroke_fill=(25, 22, 26))
     elif CAP == 'build':          # small, quiet, just below centre
         txt = ' '.join(clean(w['w']) for w in cur); F = font(W * 0.058); y = H * 0.77; sw = 7
         bb = d.textbbox((0, 0), txt, font=F, stroke_width=sw)
@@ -323,11 +328,27 @@ def grain():
         GRAIN = (np.asarray(g, np.float32) - 128) / 128 * 0.035
     return GRAIN
 
+RT = _load('retime.json', None)
+def old_t(T):
+    if not RT: return T
+    return float(np.interp(T, [p[0] for p in RT['map']], [p[1] for p in RT['map']]))
+
+def raw(fo):
+    """composite of the old frame fo (its shot dissolves), falling back to a neighbour if one is missing"""
+    for g in (fo, fo - 1, fo + 1, fo - 2, fo + 2):
+        _, pl = plan(g); acc = None; ok = True
+        for shot, wgt in pl:
+            pth = os.path.join(PROJ, f'frames/{g:04d}_{shot}.png')
+            if not os.path.exists(pth): ok = False; break
+            im = np.asarray(Image.open(pth).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
+            acc = im * wgt if acc is None else acc + im * wgt
+        if ok and acc is not None: return acc
+    raise FileNotFoundError(fo)
+
 def frame(f):
-    t, pl = plan(f); acc = None
-    for shot, wgt in pl:
-        im = np.asarray(Image.open(os.path.join(PROJ, f'frames/{f:04d}_{shot}.png')).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
-        acc = im * wgt if acc is None else acc + im * wgt
+    T = f / FPS; t = old_t(T); fo = t * FPS; f0 = int(fo); k = fo - f0
+    acc = raw(f0)
+    if k > 0.15 and RT: acc = acc * (1 - k) + raw(f0 + 1) * k     # smooth slow motion
     for g in GRADES:                                     # season / night colour grade, eased in and out over 0.4 s
         a_, b_ = g['t']; k = min(sm((t - a_ + 0.2) / 0.4), sm((b_ + 0.2 - t) / 0.4))
         if k > 0:
@@ -337,13 +358,13 @@ def frame(f):
     if MODE == 'build': acc = acc * (1 + grain()[..., None])
     img = Image.fromarray(np.clip(acc, 0, 255).astype(np.uint8)).convert('RGBA')
     for s in STICK: sticker(img, s, t)
-    img = draw_caption(img, t)
+    img = draw_caption(img, T)
     img.convert('RGB').save(os.path.join(PROJ, f'final/{f:04d}.png'))
 
 if __name__ == '__main__':
     os.makedirs(os.path.join(PROJ, 'final'), exist_ok=True)
     a = int(sys.argv[1]) if len(sys.argv) > 1 else 0
-    end = int(SHOTS[-1][2] * FPS) - 1 if SHOTS else 0
+    end = (int(RT['end'] * FPS) - 1) if RT else (int(SHOTS[-1][2] * FPS) - 1 if SHOTS else 0)
     b = int(sys.argv[2]) if len(sys.argv) > 2 else end
     import shutil
     for f in range(a, b + 1):
@@ -351,6 +372,7 @@ if __name__ == '__main__':
         if os.path.exists(out): continue
         t_, pl_ = plan(f)
         have = all(os.path.exists(os.path.join(PROJ, f'frames/{f:04d}_{sh}.png')) for sh, _ in pl_)
+        if RT: have = True                              # retime: frame() finds its own old frames
         if f % 2 == 1 and not have:                     # only if a frame is missing: repeat the previous one
             prev = os.path.join(PROJ, f'final/{f - 1:04d}.png')
             if not os.path.exists(prev): frame(f - 1)
