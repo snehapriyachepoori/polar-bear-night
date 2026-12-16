@@ -140,7 +140,7 @@
 "kind": "label",
 "text": "the right one",
 "x": 0.5,
-"y": 0.62
+"y": 0.58
 },
 {
 "t": [
@@ -306,7 +306,7 @@
 45.0
 ],
 "kind": "tag",
-"text": "-40 °C",
+"text": "-40 \u00c2\u00b0C",
 "x": 0.5,
 "y": 0.18
 },
@@ -371,7 +371,7 @@
 "text": "warm layers",
 "text2": "fat",
 "x": 0.5,
-"y": 0.76
+"y": 0.8
 },
 {
 "t": [
@@ -420,7 +420,7 @@
 "kind": "label",
 "text": "cold trap",
 "x": 0.5,
-"y": 0.74
+"y": 0.6
 },
 {
 "t": [
@@ -485,7 +485,7 @@
 67.4
 ],
 "kind": "label",
-"text": "never run · stay together",
+"text": "never run \u00c2\u00b7 stay together",
 "x": 0.5,
 "y": 0.22
 },

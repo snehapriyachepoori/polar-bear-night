@@ -10,7 +10,7 @@ if v.ndim > 1: v = v.mean(1)
 v = np.interp(np.arange(int(len(v) * SR / vsr)) / SR, np.arange(len(v)) / vsr, v).astype(np.float32)
 END = json.load(open('retime.json'))['end']; N = int(END * SR); tt = np.arange(N) / SR
 voice = np.concatenate([v, np.zeros(max(0, N - len(v)), np.float32)])[:N]
-MUSIC_IN, MUSIC_GAIN = 6.96, float(os.environ.get("MG", 0.42))
+MUSIC_IN, MUSIC_GAIN = 11.36, float(os.environ.get("MG", 0.42))
 def t_(d): return np.arange(int(d * SR)) / SR
 def lp(x, f): return sosfilt(butter(2, f, 'low', fs=SR, output='sos'), x)
 def hp(x, f): return sosfilt(butter(2, f, 'high', fs=SR, output='sos'), x)

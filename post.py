@@ -357,7 +357,9 @@ def frame(f):
                 lum = acc.mean(axis=2, keepdims=True); acc = lum + (acc - lum) * (1 + (g['sat'] - 1) * k)
     if MODE == 'build': acc = acc * (1 + grain()[..., None])
     img = Image.fromarray(np.clip(acc, 0, 255).astype(np.uint8)).convert('RGBA')
-    for s in STICK: sticker(img, s, t)
+    for s in STICK:
+        if RT and T < RT.get('hook_end', 0) and s.get('kind') == 'icons': continue   # no paw counter in the cold open
+        sticker(img, s, t)
     img = draw_caption(img, T)
     img.convert('RGB').save(os.path.join(PROJ, f'final/{f:04d}.png'))
 
