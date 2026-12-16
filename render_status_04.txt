@@ -3,3 +3,4 @@ round 08:02 images=11
 round 08:11 images=14
 round 08:21 images=14
 round 08:30 images=15
+round 08:39 images=20
