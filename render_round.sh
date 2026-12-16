@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ONE ROUND of the 30 fps plan, as a BLOCKING command (background processes get killed on these machines).
 #   bash render_round.sh K [seconds=540] [scale=0.75]
-# Renders worker K's frames from plan30.txt for at most `seconds`, then commits + pushes frames to branch f33-KK.
+# Renders worker K's frames from plan30.txt for at most `seconds`, then commits + pushes frames to branch f34-KK.
 # Prints ALLDONE when every listed frame exists. Run it again and again until it prints ALLDONE.
 set -u
 cd "$(dirname "$0")"
@@ -22,10 +22,10 @@ rm -f frames/*.tmp.png
 N=$(ls frames | wc -l)
 echo "round $(date -u +%H:%M) images=$N" >> render_status_$KK.txt
 if [ "$N" -gt 0 ]; then
-  git checkout -q -B f33-$KK
+  git checkout -q -B f34-$KK
   git add -f frames render_status_$KK.txt
-  git commit -qm "f33 chunk $KK ($N images)" || true
-  for i in 1 2 3 4 5; do git push -q -f -u origin f33-$KK 2>/dev/null && break; sleep $((10 + RANDOM % 30)); done
+  git commit -qm "f34 chunk $KK ($N images)" || true
+  for i in 1 2 3 4 5; do git push -q -f -u origin f34-$KK 2>/dev/null && break; sleep $((10 + RANDOM % 30)); done
 fi
 DONE=1
 for t in $(echo "$LIST" | tr ',' ' '); do
