@@ -306,7 +306,7 @@
 45.0
 ],
 "kind": "tag",
-"text": "-40 \u00c2\u00b0C",
+"text": "-40 \u00b0C",
 "x": 0.5,
 "y": 0.18
 },
@@ -485,7 +485,7 @@
 67.4
 ],
 "kind": "label",
-"text": "never run \u00c2\u00b7 stay together",
+"text": "never run \u00b7 stay together",
 "x": 0.5,
 "y": 0.22
 },
